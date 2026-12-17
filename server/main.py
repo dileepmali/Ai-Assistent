@@ -25,14 +25,15 @@ from server.auth import Registry
 from server.brain import Brain
 from server.cloud import Cloud
 from server.google import GoogleConnectors
-from server import feed
+from server import fastpath, feed
 from server.gpt import Unavailable
 from server.hub import Device, Hub
 from server import knowledge as knowledge_device
 from server.knowledge import Knowledge
 from server.memory import Facts, History
 from server.reminders import Reminders
-from server import android_setup, icon, ios_setup, models, owner, security, tls
+from server import (android_setup, icon, ios_setup, localtts, models, owner,
+                    security, tls)
 from server.voice import Ears
 from shared import protocol
 
@@ -67,6 +68,7 @@ async def lifespan(_: FastAPI):
     # In the background: the owner should not wait on it, but neither should
     # their first spoken sentence.
     listening = asyncio.create_task(ears.warm())
+    warming = asyncio.create_task(brain.warm())
     fixed = security.enforce_permissions()
     if fixed:
         log.warning("secret permissions theek ki gayi: %s", ", ".join(fixed))
@@ -97,6 +99,7 @@ async def lifespan(_: FastAPI):
              scheme, owner.lan_ip(), config.PORT, OWNER_KEY)
     log.info("=" * 58)
     yield
+    warming.cancel()
     listening.cancel()
     clock.cancel()
     watching.cancel()
@@ -801,6 +804,22 @@ async def _handle(raw: str) -> dict:
             return {"reply": question}
         return _stage_reply(last_message, body)
 
+    # Unambiguous commands never wait for the model. "Battery kitni hai"
+    # used to cost two Ollama round-trips -- on a cold model that is the
+    # "AI ne jawab dene mein bahut der laga di" the owner kept hitting.
+    fast = fastpath.match(text, hub.catalog())
+    if fast is not None:
+        _remember("user", text)
+        if not fast["skill"]:
+            _remember("assistant", fast["reply"])
+            return {"reply": fast["reply"], "ok": True, "fast": True}
+        device, skill, problem = _locate(fast)
+        if skill is not None and not skill.get("dangerous"):
+            log.info("fast path %r -> %s on %s", text[:48],
+                     fast["skill"], fast["device_id"])
+            return await _run(fast["device_id"], fast["skill"],
+                              fast["args"], "")
+
     # Sort the question from the command before planning either of them. The
     # planner is good at picking a skill and bad at noticing that none of them
     # fit, so a question it is forced to route lands on whatever is nearest --
@@ -1093,10 +1112,16 @@ async def unprompted(since: int = Query(default=0)):
 async def hud():
     """Real system readouts for the dashboard HUD panel. No fake numbers:
     Google/cloud state, model tiers, today's token usage vs budget."""
+    local_voice = localtts.installed()
     return {
         "google": google.available(),
         "cloud": cloud.available(),
-        "tts": bool(config.TTS_MODEL),
+        # tts: purana bool (dashboard compat); tts_mode asal haal hai --
+        # local neural awaaz sabse saaf, phir cloud, warna browser.
+        "tts": local_voice or bool(config.TTS_MODEL),
+        "tts_mode": ("local" if local_voice
+                     else "cloud" if config.TTS_MODEL else "browser"),
+        "local_voices": localtts.status()["voices"] if local_voice else [],
         "tiers": models.tiers(),
         "tokens_today": cloud.gpt.usage.tokens_on(),
         "budget": models.daily_token_budget(),
@@ -1255,14 +1280,22 @@ async def scribe_status():
 
 
 @app.post("/speak", dependencies=[Depends(require_owner)])
-async def speak_aloud(text: str = Form(...)):
-    """A real voice for the lines worth one. The browser handles the rest."""
-    _needs_cloud()
-    try:
-        audio = await cloud.gpt.speak(text)
-    except Unavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return Response(content=audio, media_type="audio/mpeg")
+async def speak_aloud(text: str = Form(...), voice: str = Form("")):
+    """Saaf awaaz, teen darje: local neural (Kokoro, muft/offline) pehle,
+    phir cloud (ASSISTANT_TTS), warna 503 -- dashboard browser ki awaaz
+    par gir jaata hai. Kabhi khamoshi nahi."""
+    audio = await asyncio.to_thread(localtts.synthesize, text, voice)
+    if audio:
+        return Response(content=audio, media_type="audio/wav")
+    if config.TTS_MODEL and cloud.available():
+        try:
+            audio = await cloud.gpt.speak(text)
+        except Unavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return Response(content=audio, media_type="audio/mpeg")
+    raise HTTPException(status_code=503, detail=(
+        "Local awaaz installed nahi hai -- ./run.sh voice-setup chalao, "
+        "tab tak browser ki awaaz chalegi."))
 
 
 @app.get("/icon.png")

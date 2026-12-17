@@ -413,12 +413,24 @@ recording isi Mac pe Whisper se transcribe hoti hai, koi audio bahar nahi
 jaata — chup hote hi khud bhej deta hai. Header mein **"awaaz"** on karo to
 jawab bol ke bhi sunayega; beech mein rokna ho to mic dabao ya Esc.
 
-**Sabse achhi awaaz ke liye:** Mac pe System Settings → Accessibility →
-Spoken Content → System Voice → Manage Voices mein **Hindi (Lekha, Enhanced)**
-download karo; iPhone pe Settings → Accessibility → Spoken Content → Voices →
-Hindi. Chrome mein Google ki Hindi awaaz apne aap mil jaati hai. Dashboard
-khud sabse natural Hindi/Indian awaaz chun leta hai; header ke awaaz menu se
-badal bhi sakte ho.
+**Sabse saaf awaaz ke liye — local neural voice (ek command):**
+
+```bash
+./run.sh voice-setup
+```
+
+Ye Kokoro-82M ki Hindi awaaz install karta hai (~200 MB ek baar, phir
+**poora offline, bilkul muft** — koi API key nahi, koi kharcha nahi).
+Server restart karo, jawab ab browser ki robotic awaaz ki jagah saaf,
+natural Hindi mein aayega. Header ke awaaz menu mein chaar Hindi awaazein
+milengi (2 female, 2 male) + ek English; jo pasand aaye chun lo.
+Numbers bhi theek bole jaate hain — "बैटरी 85%" sunega "बैटरी पचासी
+प्रतिशत". Model `data/voices/` mein rehta hai (git mein nahi jaata).
+
+Voice-setup na chalao to browser ki awaaz chalti rahegi — uske liye Mac pe
+System Settings → Accessibility → Spoken Content → System Voice → Manage
+Voices mein **Hindi (Lekha, Enhanced)** download kar lo; iPhone pe
+Settings → Accessibility → Spoken Content → Voices → Hindi.
 
 Pehli baar Whisper model download hoga (~500MB). Uske baad har command ~4 second.
 

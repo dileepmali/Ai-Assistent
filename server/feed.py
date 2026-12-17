@@ -36,8 +36,17 @@ def note(text: str, kind: str = "step", actor: str = "jarvis") -> dict:
     is who is speaking, which matters once the office has four agents working
     at once and their steps interleave in one list.
     """
+    # A retried or double-sent request used to stack identical "Suna: ..."
+    # lines in the thought stream. Same line inside ten seconds is the
+    # same event, not a new one.
+    now = time.time()
+    for old in reversed(_stream[-6:]):
+        if old["text"] == text[:200] and old["kind"] == kind \
+                and now - old["at"] < 10:
+            old["at"] = now
+            return old
     entry = {"id": next(_ids), "text": text[:200], "kind": kind,
-             "actor": actor, "at": time.time()}
+             "actor": actor, "at": now}
     _stream.append(entry)
     del _stream[:-STREAM_KEEP]
     log.info("[%s] %s", actor, text[:120])
@@ -46,8 +55,13 @@ def note(text: str, kind: str = "step", actor: str = "jarvis") -> dict:
 
 def finished(what: str, outcome: str = "", ok: bool = True) -> dict:
     """Record one completed request for the timeline."""
+    now = time.time()
+    for old in reversed(_timeline[-4:]):
+        if old["what"] == what[:120] and now - old["at"] < 15:
+            old.update(outcome=outcome[:200], ok=ok, at=now)
+            return old
     entry = {"id": next(_ids), "what": what[:120], "outcome": outcome[:200],
-             "ok": ok, "at": time.time()}
+             "ok": ok, "at": now}
     _timeline.append(entry)
     del _timeline[:-TIMELINE_KEEP]
     return entry

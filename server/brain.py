@@ -7,6 +7,7 @@ small local model in its comfort zone -- routing, not reasoning -- and means a
 mis-parse can never invent a capability that no device actually exposes.
 """
 
+import asyncio
 import datetime
 import json
 import logging
@@ -391,10 +392,31 @@ class Brain:
         # Long enough for a slow answer on a busy Mac, short enough that a
         # wedged call does not leave the owner watching a spinner for two
         # minutes with no idea anything is wrong.
-        self._client = httpx.AsyncClient(timeout=75.0)
+        self._client = httpx.AsyncClient(timeout=150.0)
 
     async def close(self) -> None:
         await self._client.aclose()
+
+    async def warm(self) -> None:
+        """Load the model into memory before the owner first speaks.
+
+        A cold qwen3:8b takes tens of seconds to load; whoever asks the
+        first question pays for it and reads it as "assistant jawab nahi
+        deta". An empty generate loads the weights and nothing else.
+        Runs in the background at startup, and again on a timer so
+        keep_alive expiry never lands on a spoken sentence.
+        """
+        while True:
+            try:
+                resp = await self._client.post(
+                    f"{self.url}/api/generate",
+                    json={"model": self.model, "keep_alive": config.KEEP_ALIVE},
+                    timeout=180.0)
+                resp.raise_for_status()
+                log.info("model %s warm", self.model)
+            except httpx.HTTPError as exc:
+                log.warning("model warm-up failed: %s", exc or type(exc).__name__)
+            await asyncio.sleep(15 * 60)
 
     async def available(self) -> bool:
         """Is Ollama up and does it have our model pulled?"""
@@ -498,14 +520,14 @@ class Brain:
             "keep_alive": config.KEEP_ALIVE,
             "format": KIND_SCHEMA,
             "think": False,
-            "options": {"temperature": 0.0, "num_predict": 40,
+            "options": {"temperature": 0.0, "num_predict": 40, "num_ctx": 4096,
                         "repeat_penalty": 1.1},
         }
         try:
-            resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=30.0)
+            resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=60.0)
             if resp.status_code == 400 and "think" in resp.text.lower():
                 body.pop("think")
-                resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=30.0)
+                resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=60.0)
             resp.raise_for_status()
         except httpx.HTTPError as exc:
             # If the check cannot run, fall back to planning as before rather
@@ -555,14 +577,14 @@ class Brain:
             "think": False,
             # A boolean and a search query. Anything longer than this is the
             # same degeneration running away with the context window.
-            "options": {"temperature": 0.0, "num_predict": 120,
+            "options": {"temperature": 0.0, "num_predict": 120, "num_ctx": 4096,
                         "repeat_penalty": 1.1},
         }
         try:
-            resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=30.0)
+            resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=60.0)
             if resp.status_code == 400 and "think" in resp.text.lower():
                 body.pop("think")
-                resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=30.0)
+                resp = await self._client.post(f"{self.url}/api/chat", json=body, timeout=60.0)
             resp.raise_for_status()
         except httpx.HTTPError as exc:
             log.warning("web check failed: %s -- looking it up anyway", exc)
@@ -661,7 +683,7 @@ class Brain:
             # off the beaten path is where it starts repeating itself: without
             # a repeat penalty "ISRO kya hai" comes back as the same broken
             # sentence nine times over.
-            "options": {"temperature": 0.3, "num_predict": 320,
+            "options": {"temperature": 0.3, "num_predict": 320, "num_ctx": 4096,
                         "repeat_penalty": 1.18, "top_p": 0.9},
         }
         try:
@@ -710,7 +732,7 @@ class Brain:
             # tokens at ten a second is the seventy-five-second hang the owner
             # sees as "it froze". A plan is fifty tokens; two hundred is room
             # to spare and a hard floor under the worst case.
-            "options": {"temperature": 0.1, "repeat_penalty": 1.1,
+            "options": {"temperature": 0.1, "repeat_penalty": 1.1, "num_ctx": 4096,
                         "num_predict": 200},
         }
         try:
