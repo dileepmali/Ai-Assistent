@@ -20,13 +20,24 @@ from typing import Any, Optional
 
 import httpx
 
-from . import config
+from . import config, models
 
 log = logging.getLogger("gpt")
 
 
 class Unavailable(RuntimeError):
-    """No key, or OpenAI refused. Callers turn this into a sentence."""
+    """No key, or OpenAI refused. Callers turn this into a sentence.
+
+    `retryable` separates "the service is having a moment" (429, 5xx, the
+    network) from "this request is wrong" (other 4xx) and from "the owner
+    said stop spending" (the budget). Only the first kind is worth trying
+    again on a fallback model; the others would fail -- or spend -- the
+    same way twice.
+    """
+
+    def __init__(self, message: str, *, retryable: bool = False):
+        super().__init__(message)
+        self.retryable = retryable
 
 
 # Said in one place because eight different features would otherwise each
@@ -41,15 +52,56 @@ HINGLISH = (
 
 
 class GPT:
-    def __init__(self, key: str = "", url: str = ""):
+    def __init__(self, key: str = "", url: str = "", *, transport=None,
+                 usage=None, budget: int | None = None,
+                 tier_table: dict | None = None,
+                 fallback: str | None = None):
         self.key = key or config.OPENAI_KEY
         self.url = (url or config.OPENAI_URL).rstrip("/")
+        # The tier table is snapshotted at startup, like every other
+        # setting here: changing a model is a restart, not a surprise
+        # halfway through a mission. Tests pass their own table.
+        self.tiers = tier_table if tier_table is not None else models.tiers()
+        self.usage = usage if usage is not None else models.UsageLedger()
+        # None means "read ASSISTANT_DAILY_TOKEN_BUDGET at call time", so
+        # the owner can raise the ceiling without a restart when a mission
+        # matters more than the bill. An explicit number pins it (tests).
+        self._budget = budget
+        # None means the configured fallback (small tier unless the owner
+        # chose otherwise); "" switches fallback off.
+        self._fallback = fallback
         # Long: a twenty-step mission spends most of its time inside one of
         # these calls, and a vision call on a retina screenshot is not fast.
-        self._client = httpx.AsyncClient(timeout=120.0)
+        self._client = httpx.AsyncClient(timeout=120.0, transport=transport)
 
     def available(self) -> bool:
         return bool(self.key)
+
+    def model_for(self, tier: str) -> str:
+        """Which model a tier means right now. Callers ask for a tier so
+        that swapping models stays an env var, not a code change."""
+        return models.model_for(tier, self.tiers)
+
+    def usage_summary(self) -> str:
+        return self.usage.summary()
+
+    def _check_budget(self) -> None:
+        """The daily brake, checked before spending, never after.
+
+        It is a soft guard by design: the check is "already at the
+        ceiling", so one call can carry the day a little past it. The
+        alternative -- predicting a call's tokens before making it -- is
+        guesswork, and a guard that guesses wrong in the other direction
+        blocks work the owner already budgeted for.
+        """
+        budget = (self._budget if self._budget is not None
+                  else models.daily_token_budget())
+        if budget and self.usage.tokens_on() >= budget:
+            raise Unavailable(
+                f"Aaj ka cloud budget khatam ho gaya hai "
+                f"({self.usage.tokens_on()} / {budget} tokens). "
+                "Kal phir chalega, ya ASSISTANT_DAILY_TOKEN_BUDGET badha do. "
+                "Local assistant waise hi chal raha hai.")
 
     async def close(self) -> None:
         await self._client.aclose()
@@ -62,6 +114,7 @@ class GPT:
                 "OpenAI key set nahi hai. Terminal mein "
                 "`export OPENAI_API_KEY=sk-...` karke ./launchd/restart.sh chalao."
             )
+        self._check_budget()
         headers = {"Authorization": f"Bearer {self.key}"}
         # Rate limits and the occasional 500 are normal at this volume and are
         # both worth one retry; anything else is a mistake in the request and
@@ -72,25 +125,41 @@ class GPT:
                                                headers=headers)
             except httpx.HTTPError as exc:
                 if attempt == 2:
-                    raise Unavailable(f"OpenAI tak pahunch nahi paya: {exc}") from exc
+                    raise Unavailable(f"OpenAI tak pahunch nahi paya: {exc}",
+                                      retryable=True) from exc
                 await asyncio.sleep(2 ** attempt)
                 continue
 
             if resp.status_code in (429, 500, 502, 503) and attempt < 2:
-                await asyncio.sleep(2 ** attempt)
+                # A 429 usually says how long to wait. Listening to it
+                # (bounded, in models.retry_after_seconds) beats waking up
+                # early and being told again.
+                await asyncio.sleep(models.retry_after_seconds(
+                    resp.headers, default=2 ** attempt))
                 continue
             if resp.status_code >= 400:
                 detail = resp.text[:300]
                 log.warning("openai %s -> %s: %s", path, resp.status_code, detail)
-                raise Unavailable(f"OpenAI ne mana kar diya ({resp.status_code}): {detail}")
-            return resp.content if raw else resp.json()
-        raise Unavailable("OpenAI baar baar fail ho raha hai.")
+                raise Unavailable(
+                    f"OpenAI ne mana kar diya ({resp.status_code}): {detail}",
+                    retryable=resp.status_code in (429, 500, 502, 503))
+            if raw:
+                return resp.content
+            payload = resp.json()
+            # Recorded here, once, so chat and embeddings both land in the
+            # ledger without either caller remembering to. Speech returns
+            # audio, not tokens, and is not recorded.
+            if isinstance(payload, dict) and body.get("model"):
+                self.usage.record(body["model"], payload.get("usage"))
+            return payload
+        raise Unavailable("OpenAI baar baar fail ho raha hai.", retryable=True)
 
     # ---- chat, with or without tools ------------------------------------
 
     async def chat(self, messages: list[dict], *, tools: list[dict] | None = None,
-                   model: str | None = None, temperature: float = 0.2,
-                   max_tokens: int = 900,
+                   model: str | None = None, tier: str = "smart",
+                   temperature: float = 0.2,
+                   max_tokens: int | None = None,
                    force_json: bool = False) -> dict:
         """One turn. Returns the raw assistant message, tool calls included.
 
@@ -98,12 +167,18 @@ class GPT:
         loop needs to hand it straight back in the next request -- OpenAI
         requires the exact assistant turn that made the tool calls to precede
         their results, and rebuilding it from parts loses the call ids.
+
+        Callers name a tier ("smart" unless they say otherwise); an explicit
+        `model` still wins, for the few places that genuinely mean one.
+        An unnamed max_tokens takes the tier's cap from models.py, so a
+        small-tier verdict cannot ramble at smart-tier length.
         """
         body: dict = {
-            "model": model or config.GPT_MODEL,
+            "model": model or self.model_for(tier),
             "messages": messages,
             "temperature": temperature,
-            "max_tokens": max_tokens,
+            "max_tokens": (max_tokens if max_tokens is not None
+                           else models.DEFAULT_MAX_TOKENS.get(tier, 900)),
         }
         if tools:
             body["tools"] = tools
@@ -111,7 +186,21 @@ class GPT:
         if force_json:
             body["response_format"] = {"type": "json_object"}
 
-        payload = await self._post("/chat/completions", body)
+        try:
+            payload = await self._post("/chat/completions", body)
+        except Unavailable as exc:
+            # One fallback attempt, only when the failure was the service
+            # having a moment. A wrong request fails identically on the
+            # second model, and a spent budget must stay spent.
+            fallback = (self._fallback if self._fallback is not None
+                        else models.fallback_model(body["model"], self.tiers))
+            if not exc.retryable or not fallback or fallback == body["model"]:
+                raise
+            log.warning("chat %s fail hua (%s) -- %s pe dobara koshish",
+                        body["model"], exc, fallback)
+            payload = await self._post("/chat/completions",
+                                       {**body, "model": fallback})
+            body = {**body, "model": fallback}
         choices = payload.get("choices") or [{}]
         usage = payload.get("usage") or {}
         log.info("chat %s: %s in / %s out", body["model"],
@@ -123,11 +212,12 @@ class GPT:
         message = await self.chat(messages, **kw)
         return (message.get("content") or "").strip()
 
-    async def json(self, system: str, user: str, *, model: str | None = None) -> dict:
+    async def json(self, system: str, user: str, *, model: str | None = None,
+                   tier: str = "smart") -> dict:
         """A structured answer, or an empty dict if it came back unreadable."""
         text = await self.say(
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            model=model, force_json=True, temperature=0.0)
+            model=model, tier=tier, force_json=True, temperature=0.0)
         try:
             parsed = json.loads(text)
         except (ValueError, TypeError):
@@ -162,13 +252,32 @@ class GPT:
         instant. This is for the sentences worth sounding human: a briefing
         read out in the morning, a mission report, an alert that has to cut
         through a room.
+
+        Off unless the owner set ASSISTANT_TTS: the old default model
+        shuts down on 2027-01-06 and its successor is not on this
+        endpoint, so shipping it as a default would be shipping a
+        breakage with a date on it. Refusing cleanly here leaves the
+        free local voice exactly as it was.
         """
-        return await self._post("/audio/speech", {
-            "model": config.TTS_MODEL,
-            "voice": voice or config.TTS_VOICE,
-            "input": text[:4000],
-            "response_format": "mp3",
-        }, raw=True)
+        if not config.TTS_MODEL:
+            raise Unavailable(
+                "Cloud awaaz band hai (ASSISTANT_TTS set nahi hai) -- "
+                "browser ki muft awaaz waise hi chalegi.")
+        try:
+            return await self._post("/audio/speech", {
+                "model": config.TTS_MODEL,
+                "voice": voice or config.TTS_VOICE,
+                "input": text[:4000],
+                "response_format": "mp3",
+            }, raw=True)
+        except Unavailable as exc:
+            if config.TTS_MODEL == "tts-1":
+                raise Unavailable(
+                    f"{exc} (tts-1 2027-01-06 ko band ho raha hai; "
+                    "ASSISTANT_TTS hata do to browser ki muft awaaz "
+                    "chalegi, ya README mein migration note dekho.)",
+                    retryable=exc.retryable) from exc
+            raise
 
 
 # ---- turning the hub catalog into OpenAI tools --------------------------

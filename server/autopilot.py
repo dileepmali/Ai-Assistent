@@ -69,12 +69,20 @@ class Autopilot:
 
         limit = max_steps or config.MAX_MISSION_STEPS
         catalog = self.hub.catalog()
-        # A mission that can delete is a mission the owner asked to be able to
-        # delete. Filtering here rather than refusing at call time means the
-        # model never sees the tool, so it never builds a plan around one it
-        # will not be allowed to finish.
+        # Dangerous skills are withheld from missions, always. A blanket
+        # "allow_dangerous" ticked before the mission starts is not the same
+        # as the owner seeing "trash_email (query=category:promotions)" and
+        # saying haan to that exact action -- and only the second is real
+        # approval. Filtering here rather than refusing at call time means
+        # the model never sees the tool, so it never builds a plan around
+        # one it will not be allowed to finish; if the goal needs one, it
+        # stops and names it, and the owner asks for it directly, where the
+        # confirmation flow stands in front.
+        if allow_dangerous:
+            log.warning("mission asked for dangerous skills -- withheld; "
+                        "owner confirmation is per-action, not per-mission")
         dangerous = {e["name"] for e in catalog if e.get("dangerous")}
-        tools = as_tools(catalog, skip=set() if allow_dangerous else dangerous)
+        tools = as_tools(catalog, skip=dangerous)
         if not tools:
             return {"report": "Koi device juda nahi hai, to mission chalane ko "
                               "kuch hai hi nahi.", "steps": 0, "ok": False}
@@ -82,10 +90,9 @@ class Autopilot:
         system = SYSTEM.format(
             hinglish=_HINGLISH,
             limits=(f"You have at most {limit} tool-calling turns. "
-                    + ("Destructive skills are available -- the owner asked for "
-                       "them explicitly this time." if allow_dangerous else
-                       "Destructive skills have been withheld; if the goal needs "
-                       "one, stop and say which.")))
+                    + "Destructive skills have been withheld; if the goal needs "
+                      "one, stop and say which -- the owner will ask for it "
+                      "directly and confirm that exact action."))
 
         messages = [{"role": "system", "content": system}]
         if self.facts is not None:

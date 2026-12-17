@@ -122,7 +122,11 @@ class Computer:
             ]})
             _drop_old_images(messages)
 
-            reply = await self.gpt.say(messages, force_json=True, max_tokens=400,
+            # Fast tier: it is the vision/computer-use model and half
+            # the smart price, and this loop sends a screenshot every
+            # turn -- the one place tier choice is real money.
+            reply = await self.gpt.say(messages, tier="fast",
+                                       force_json=True, max_tokens=400,
                                        temperature=0.0)
             messages.append({"role": "assistant", "content": reply})
             move = _parse(reply)

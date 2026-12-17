@@ -299,7 +299,7 @@ check("with the message the owner dictated",
 check("to whoever wrote",
       main.pending_confirm["args"]["who"] == "+919876543210", main.pending_confirm)
 check("over iMessage", main.pending_confirm["skill"] == "send_message")
-main.pending_confirm = None
+main.pending_confirm = None; main.gate.clear()
 
 # Misheard the same way every time: whisper writes "replay" and "repaly".
 arrive(body="kahan ho?")
@@ -308,7 +308,7 @@ check("a misheard 'reply' still counts", staged.get("needs_confirm") is True, st
 check("and the instruction is stripped off the message",
       main.pending_confirm["args"]["message"] == "main aa raha hoon",
       main.pending_confirm)
-main.pending_confirm = None
+main.pending_confirm = None; main.gate.clear()
 
 # A WhatsApp message must be answered on WhatsApp: the same words sent over
 # iMessage reach a different person, or nobody at all.
@@ -319,7 +319,7 @@ check("a WhatsApp message is answered on WhatsApp",
       main.pending_confirm["skill"] == "send_whatsapp", main.pending_confirm)
 check("addressed to the chat WhatsApp knows",
       main.pending_confirm["args"]["who"] == "Office Group", main.pending_confirm)
-main.pending_confirm = None
+main.pending_confirm = None; main.gate.clear()
 
 # "reply karo" with nothing after it is not a message, it is half a sentence.
 arrive(body="aa jao")
@@ -331,7 +331,7 @@ check("the next thing said becomes the message",
       main.pending_confirm and
       main.pending_confirm["args"]["message"] == "thodi der mein aata hoon",
       main.pending_confirm)
-main.pending_confirm = None
+main.pending_confirm = None; main.gate.clear()
 main.awaiting_reply = None
 
 # The offer must not swallow a real instruction that happens to come next.

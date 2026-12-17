@@ -46,19 +46,41 @@ class Registry:
     def __init__(self):
         self._state = _load()
         self._codes: dict[str, float] = {}  # code -> expiry timestamp
+        # Pairing code 6 digit ka hai -- bina rate limit ke LAN pe koi
+        # brute-force kar sakta hai. 5 galat koshish pe code hi mar jaata
+        # hai aur 5 minute ka lock lagta hai; owner ko naya code banana
+        # padega, jo sahi hai: kuch gadbad ho rahi hai.
+        self._failed = 0
+        self._locked_until = 0.0
 
     # ---- pairing codes -------------------------------------------------
 
     def new_pair_code(self) -> str:
-        """Mint a code the owner types into a new device. Valid once."""
+        """Mint a code the owner types into a new device. Valid once.
+
+        Naya code purane saare codes ko maar deta hai: ek waqt pe ek hi
+        darwaza khula rehta hai.
+        """
         code = f"{secrets.randbelow(10**6):06d}"
-        self._codes[code] = time.time() + config.PAIR_CODE_TTL
+        self._codes = {code: time.time() + config.PAIR_CODE_TTL}
+        self._failed = 0
+        self._locked_until = 0.0
         return code
 
     def _consume_code(self, code: str) -> bool:
+        if time.time() < self._locked_until:
+            return False
         self._prune_codes()
         expiry = self._codes.pop(code, None)
-        return expiry is not None and expiry > time.time()
+        if expiry is not None and expiry > time.time():
+            self._failed = 0
+            return True
+        self._failed += 1
+        if self._failed >= 5:
+            self._codes.clear()
+            self._locked_until = time.time() + 300
+            self._failed = 0
+        return False
 
     def _prune_codes(self) -> None:
         now = time.time()

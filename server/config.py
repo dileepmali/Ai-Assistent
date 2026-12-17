@@ -9,6 +9,16 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DEVICES_FILE = DATA_DIR / "devices.json"
 
+# Google connectors (Gmail + Calendar). The OAuth client is the owner's own
+# -- made in their Google Cloud project, downloaded as JSON, dropped here.
+# The token file is written by `./run.sh google-connect` and holds the
+# refresh token, so it is a secret in the same sense openai.key is: data/
+# is gitignored and the file itself is chmod 600.
+GOOGLE_CLIENT_FILE = Path(os.getenv("ASSISTANT_GOOGLE_CLIENT",
+                                    DATA_DIR / "google_client.json"))
+GOOGLE_TOKEN_FILE = Path(os.getenv("ASSISTANT_GOOGLE_TOKEN",
+                                   DATA_DIR / "google_token.json"))
+
 # Bind to all interfaces so the phone can reach the Mac over the LAN.
 # Every connection still has to present a device token, see auth.py.
 HOST = os.getenv("ASSISTANT_HOST", "0.0.0.0")
@@ -69,14 +79,33 @@ def _openai_key() -> str:
 OPENAI_KEY = _openai_key()
 OPENAI_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
 
-# The workhorse: planning, delegation, reading screenshots, writing skills.
-GPT_MODEL = os.getenv("ASSISTANT_GPT", "gpt-4o")
-# The cheap one, for the calls that happen on a timer rather than because the
-# owner asked -- the watcher wakes up every few minutes whether or not there
-# is anything to say, and that bill adds up quietly.
-GPT_SMALL = os.getenv("ASSISTANT_GPT_SMALL", "gpt-4o-mini")
+# Models are asked for by tier -- smart, fast, small -- and server/models.py
+# owns the table, including the old env names below. These two constants stay
+# for the callers that still name a model directly (a banner, a file header),
+# and they read through the same table so they can never disagree with it.
+#
+#   ASSISTANT_MODEL_SMART   planning, missions, code     (was ASSISTANT_GPT)
+#   ASSISTANT_MODEL_FAST    vision/screen control, writing
+#   ASSISTANT_MODEL_SMALL   timer-driven calls           (was ASSISTANT_GPT_SMALL)
+#   ASSISTANT_MODEL_FALLBACK  model to try when the primary keeps failing;
+#                             unset = the small tier, "none" = no fallback
+#   ASSISTANT_DAILY_TOKEN_BUDGET  daily token ceiling across all cloud
+#                             models; unset = 500k (a normal mission day
+#                             fits, a runaway loop does not), 0 = no ceiling
+from . import models as _models  # noqa: E402  (needs DATA_DIR, defined above)
+
+MODEL_TIERS = _models.tiers()
+GPT_MODEL = MODEL_TIERS["smart"]
+GPT_SMALL = MODEL_TIERS["small"]
 EMBED_MODEL = os.getenv("ASSISTANT_EMBED", "text-embedding-3-small")
-TTS_MODEL = os.getenv("ASSISTANT_TTS", "tts-1")
+# Cloud speech is opt-in and off by default: the browser/local voice is
+# free and already the common case, and the old default model (tts-1)
+# shuts down on 2027-01-06 with no like-for-like replacement on the
+# /audio/speech endpoint (its successor lives on the Realtime API).
+# Setting ASSISTANT_TTS to a model name turns /speak back on for as
+# long as that model lives; unset, speak() refuses cleanly and the
+# local voice carries on. See README "Awaaz" for the migration note.
+TTS_MODEL = os.getenv("ASSISTANT_TTS", "").strip()
 TTS_VOICE = os.getenv("ASSISTANT_TTS_VOICE", "nova")
 
 # A long autonomous run is the one place a runaway loop costs real money, so

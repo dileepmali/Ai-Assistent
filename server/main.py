@@ -24,6 +24,7 @@ from server import config
 from server.auth import Registry
 from server.brain import Brain
 from server.cloud import Cloud
+from server.google import GoogleConnectors
 from server import feed
 from server.gpt import Unavailable
 from server.hub import Device, Hub
@@ -31,7 +32,7 @@ from server import knowledge as knowledge_device
 from server.knowledge import Knowledge
 from server.memory import Facts, History
 from server.reminders import Reminders
-from server import android_setup, icon, ios_setup, owner, tls
+from server import android_setup, icon, ios_setup, owner, security, tls
 from server.voice import Ears
 from shared import protocol
 
@@ -43,6 +44,8 @@ logging.basicConfig(
 log = logging.getLogger("server")
 
 registry = Registry()
+audit = security.AuditLog()
+gate = security.ApprovalGate()
 hub = Hub()
 brain = Brain()
 ears = Ears()
@@ -64,6 +67,11 @@ async def lifespan(_: FastAPI):
     # In the background: the owner should not wait on it, but neither should
     # their first spoken sentence.
     listening = asyncio.create_task(ears.warm())
+    fixed = security.enforce_permissions()
+    if fixed:
+        log.warning("secret permissions theek ki gayi: %s", ", ".join(fixed))
+        audit.record("secret_permissions_fixed", actor="server",
+                     detail=", ".join(fixed))
     code = registry.new_pair_code()
     ready = await brain.available()
     scheme = "https" if tls.exists() else "http"
@@ -72,6 +80,7 @@ async def lifespan(_: FastAPI):
     log.info("  model %s: %s", config.MODEL,
              "loaded" if ready else "NOT FOUND -- run: ollama pull " + config.MODEL)
     log.info("  %s", cloud.banner())
+    log.info("  %s", google.banner())
     log.info("  pairing code for a new device: %s  (valid %d min)",
              code, config.PAIR_CODE_TTL // 60)
     log.info("")
@@ -93,6 +102,7 @@ async def lifespan(_: FastAPI):
     watching.cancel()
     await brain.close()
     await cloud.close()
+    await google.close()
 
 
 app = FastAPI(title="Personal Assistant", lifespan=lifespan)
@@ -117,8 +127,11 @@ reminders = Reminders()
 # channel every other unprompted message uses.
 cloud = Cloud(hub, ears, facts=facts, reminders=reminders,
               announce=lambda text, kind: raise_alert(text, kind))
+# Gmail + Calendar, absent until the owner runs ./run.sh google-connect.
+google = GoogleConnectors()
 knowledge = Knowledge(hub, brain, facts, reminders,
-                      recent=lambda: history.recent(), cloud=cloud)
+                      recent=lambda: history.recent(), cloud=cloud,
+                      google=google)
 
 # Everything the assistant says without being asked first. The page polls for
 # these rather than holding a socket open: an alert that arrives fifteen
@@ -174,8 +187,23 @@ async def _watch_the_clock() -> None:
             # One bad reminder must not take the whole loop down with it.
             log.warning("reminder loop stumbled: %s", exc)
 
-# A dangerous skill is staged here until the owner confirms it out loud.
+# A dangerous skill is staged in the ApprovalGate until the owner confirms
+# it out loud. pending_confirm mirrors the gate for anything that only wants
+# to look; the gate is the authority (hash-bound, 2-minute expiry, one use).
 pending_confirm: dict | None = None
+
+
+def _stage(device_id: str, skill: str, args: dict) -> dict:
+    global pending_confirm
+    staged, superseded = gate.stage(device_id, skill, args)
+    if superseded is not None:
+        audit.record("approval_superseded", skill=superseded["skill"],
+                     device=superseded["device_id"], args=superseded["args"],
+                     result="dropped")
+    pending_confirm = staged
+    audit.record("approval_requested", skill=skill, device=device_id,
+                 args=args, result="waiting")
+    return staged
 
 YES = {"haan", "ha", "haa", "yes", "y", "ok", "okay", "karo", "kar do",
        "confirm", "sure", "theek hai", "thik hai", "yep"}
@@ -237,15 +265,13 @@ def _stage_reply(message: dict, body: str) -> dict:
     skill is chosen from where the message came from: replying to a WhatsApp
     banner over iMessage would reach a different person entirely, or nobody.
     """
-    global pending_confirm
     skill = "send_whatsapp" if message["source"].lower() == "whatsapp" else "send_message"
     device = next((d for d in hub.connected() if d.skill(skill)), None)
     if device is None:
         return {"reply": f"{skill} wala device abhi connected nahi hai.", "ok": False}
 
     who = message.get("reply_to") or message["sender"]
-    pending_confirm = {"device_id": device.device_id, "skill": skill,
-                       "args": {"who": who, "message": body}}
+    _stage(device.device_id, skill, {"who": who, "message": body})
     reply = f'{message["sender"]} ko bheju: "{body}"? Haan ya nahi.'
     _remember("assistant", reply)
     return {"reply": reply, "needs_confirm": True}
@@ -264,8 +290,12 @@ class PairRequest(BaseModel):
 async def pair(req: PairRequest):
     token = registry.pair(req.code, req.device_id, req.name, req.platform)
     if token is None:
+        audit.record("device_pair_failed", actor="device", device=req.device_id,
+                     detail=f"{req.name} ({req.platform})", result="refused")
         return {"ok": False, "error": "pairing code is wrong or expired"}
     log.info("paired new device: %s (%s)", req.name, req.platform)
+    audit.record("device_paired", actor="device", device=req.device_id,
+                 detail=f"{req.name} ({req.platform})", result="ok")
     return {"ok": True, "token": token}
 
 
@@ -709,15 +739,29 @@ async def _handle(raw: str) -> dict:
 
     # A staged dangerous action owns the next turn -- it is either confirmed
     # or dropped, and nothing else is planned until that is settled.
-    if pending_confirm is not None:
-        staged, pending_confirm = pending_confirm, None
+    if gate.pending is not None:
         answer = text.lower().strip(" .!?")
-        if answer in YES:
-            return await _run(staged["device_id"], staged["skill"], staged["args"],
-                              "Ho gaya.")
-        if answer in NO:
-            return {"reply": "Theek hai, chhod diya."}
-        # Anything else is a new instruction, not an answer -- fall through.
+        if answer in YES or answer in NO:
+            status, staged = gate.resolve(approved=answer in YES)
+            pending_confirm = None
+            audit.record(f"approval_{status}", skill=staged["skill"],
+                         device=staged["device_id"], args=staged["args"],
+                         result=status)
+            if status == "approved":
+                return await _run(staged["device_id"], staged["skill"],
+                                  staged["args"], "Ho gaya.", dangerous=True)
+            if status == "denied":
+                return {"reply": "Theek hai, chhod diya."}
+            if status == "expired":
+                return {"reply": "Wo confirm wala kaam expire ho gaya "
+                                 "(2 minute se zyada ho gaya). Phir se bolo, "
+                                 "main dobara poochunga."}
+            return {"reply": "Kuch gadbad hui staged action mein -- "
+                             "suraksha ke liye rok diya. Phir se bolo."}
+        # Anything else is a new instruction, not an answer. The staged
+        # action stays staged until it expires -- it is NOT silently
+        # dropped, and a later "haan" inside the window still means it.
+        # Fall through and plan the new instruction.
 
     # An offer to read a message out owns the next turn the same way a staged
     # action does. "haan" here means that message and nothing else, and it has
@@ -823,8 +867,7 @@ async def _handle(raw: str) -> dict:
             # Anything still outstanding is dropped: the owner is answering a
             # question about this one action, and quietly carrying on with the
             # rest of the sentence afterwards is not what "haan" meant.
-            pending_confirm = {"device_id": plan["device_id"], "skill": plan["skill"],
-                               "args": plan["args"]}
+            _stage(plan["device_id"], plan["skill"], plan["args"])
             detail = ", ".join(f"{k}={v}" for k, v in plan["args"].items()) or "no arguments"
             reply = f"Confirm karo: {plan['skill']} ({detail}) on {device.name}. Haan ya nahi?"
             if said:
@@ -853,8 +896,14 @@ async def _handle(raw: str) -> dict:
             "skills": used}
 
 
-async def _run(device_id: str, skill: str, args: dict, reply: str) -> dict:
+async def _run(device_id: str, skill: str, args: dict, reply: str,
+               dangerous: bool = False) -> dict:
     result = await hub.invoke(device_id, skill, args)
+    if dangerous:
+        audit.record("dangerous_executed", skill=skill, device=device_id,
+                     args=args,
+                     result="ok" if result["ok"] else "failed",
+                     detail="" if result["ok"] else str(result.get("error") or ""))
     if not result["ok"]:
         message = f"Nahi ho paya: {result.get('error')}"
         _remember("assistant", f"[{skill} failed]")
@@ -900,6 +949,7 @@ async def revoke(device_id: str):
         await device.ws.close()
         await hub.leave(device_id)
     log.info("revoked device %s", device_id)
+    audit.record("device_revoked", device=device_id, result="ok")
     return {"ok": True}
 
 
@@ -907,8 +957,14 @@ async def revoke(device_id: str):
 async def android_installer():
     """One paste that installs and pairs the Android agent."""
     from fastapi.responses import PlainTextResponse
+    fixed = security.enforce_permissions()
+    if fixed:
+        log.warning("secret permissions theek ki gayi: %s", ", ".join(fixed))
+        audit.record("secret_permissions_fixed", actor="server",
+                     detail=", ".join(fixed))
     code = registry.new_pair_code()
     log.info("android installer requested; pairing code %s", code)
+    audit.record("pair_code_minted", detail="android installer", result="ok")
     scheme = "https" if tls.exists() else "http"
     return PlainTextResponse(
         android_setup.build(f"{scheme}://{owner.lan_ip()}:{config.PORT}", code)
@@ -918,18 +974,29 @@ async def android_installer():
 @app.get("/pair-code", dependencies=[Depends(require_owner)])
 async def pair_code():
     """Mint a fresh code without restarting the server."""
+    fixed = security.enforce_permissions()
+    if fixed:
+        log.warning("secret permissions theek ki gayi: %s", ", ".join(fixed))
+        audit.record("secret_permissions_fixed", actor="server",
+                     detail=", ".join(fixed))
     code = registry.new_pair_code()
     log.info("new pairing code: %s", code)
+    audit.record("pair_code_minted", result="ok")
     return {"code": code, "valid_for_minutes": config.PAIR_CODE_TTL // 60}
 
 
 @app.get("/health")
-async def health():
+async def health(key: str | None = Query(default=None),
+                 x_owner_key: str | None = Header(default=None)):
+    # Bina key ke sirf itna ki server zinda hai. Device ke naam owner ki
+    # jaankari hai, LAN pe har kisi ko nahi milni chahiye.
+    known = owner.matches(x_owner_key, OWNER_KEY) or owner.matches(key, OWNER_KEY)
     return {
         "ok": True,
         "model": config.MODEL,
         "model_ready": await brain.available(),
-        "devices_online": [d.name for d in hub.connected()],
+        "devices_online": [d.name for d in hub.connected()] if known else [],
+        "devices_count": len(hub.connected()),
         "skills": len(hub.catalog()),
         "voice_warm": await ears.ready(),
     }
@@ -1009,6 +1076,12 @@ async def greeting(again: int = Query(default=0)):
     return {"text": " ".join(lines), "name": name, "first": bool(first_time)}
 
 
+@app.get("/audit", dependencies=[Depends(require_owner)])
+async def audit_recent(count: int = Query(default=30)):
+    """Recent consequential actions: approvals, executions, pairing."""
+    return {"entries": audit.recent(max(1, min(count, 200)))}
+
+
 @app.get("/alerts", dependencies=[Depends(require_owner)])
 async def unprompted(since: int = Query(default=0)):
     """Anything the assistant has said on its own since the given alert id."""
@@ -1075,6 +1148,9 @@ async def timeline():
 @app.post("/mission", dependencies=[Depends(require_owner)])
 async def mission(req: Goal):
     _needs_cloud()
+    audit.record("mission_started", detail=req.goal[:120],
+                 result="dangerous_requested_but_withheld"
+                 if req.allow_dangerous else "started")
     try:
         return await cloud.autopilot.run(req.goal, allow_dangerous=req.allow_dangerous)
     except Unavailable as exc:

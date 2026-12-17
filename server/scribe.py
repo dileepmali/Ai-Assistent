@@ -136,7 +136,7 @@ class Scribe:
             {"role": "system", "content": NOTES},
             {"role": "user", "content":
                 f"Meeting: {self.title} ({minutes} minute)\n\nTranscript:\n{body[:60000]}"},
-        ], max_tokens=1100)
+        ], tier="fast", max_tokens=1100)  # notes = writing: fast tier, half price
         self._save(body, notes)
         return f"{self.title} ({minutes} min)\n\n{notes}\n\nPoora transcript: {path}"
 
@@ -160,4 +160,4 @@ class Scribe:
             {"role": "system", "content": NOTES},
             {"role": "user", "content": f"Meeting: {title or 'meeting'}\n\n"
                                         f"Transcript:\n{body[:60000]}"},
-        ], max_tokens=1100)
+        ], tier="fast", max_tokens=1100)  # notes = writing: fast tier, half price

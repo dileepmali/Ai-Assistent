@@ -8,3 +8,12 @@ __pycache__/
 # named devices.json alone, which left owner.key -- and would have left
 # openai.key -- sitting in the repo waiting to be committed.
 data/
+
+# Belt and braces: data/ above covers the defaults, but a secret file
+# pointed elsewhere by an env var should still never be committable.
+*.key
+google_client.json
+google_token.json
+audit.jsonl
+usage.json
+devices.json
