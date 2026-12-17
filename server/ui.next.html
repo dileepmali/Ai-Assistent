@@ -1238,6 +1238,97 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
   .rail .card,.stage,.th{animation:none!important}
 }
 
+
+/* ================= v4: mega panels, fewer + data-rich, BIG animations =================
+   User feedback: side panels abhi bhi purane lagte the. Ab left = ek bada
+   COMMAND panel (office+brief+scan+gauges), right = ek bada INTELLIGENCE
+   panel (speech+earth+systems+agents). Kam panel, har panel me zyada data,
+   aur animations itne bade ki screenshot me bhi dikhein. */
+@property --ga{syntax:'<angle>';initial-value:0deg;inherits:false}
+#app{grid-template-columns:23.5vw 1fr 24.5vw;gap:1.1vw}
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+#energyLines{position:fixed;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
+#energyLines path{fill:none;stroke-width:2;stroke-linecap:round;stroke-dasharray:3 14;
+  animation:energyFlow 1.1s linear infinite;filter:drop-shadow(0 0 6px currentColor)}
+#energyLines path.pulse{stroke-width:3.5;stroke-dasharray:26 320;animation-duration:2.6s;opacity:.95}
+@keyframes energyFlow{to{stroke-dashoffset:-34}}
+#stateWave{position:fixed;left:50%;top:46%;width:34vmin;height:34vmin;z-index:1;pointer-events:none;
+  border-radius:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;
+  border:3px solid rgba(95,242,200,.75);box-shadow:0 0 60px rgba(95,242,200,.5),inset 0 0 60px rgba(95,242,200,.35)}
+body[data-state="listening"] #stateWave{animation:stateRipple 1.6s ease-out infinite}
+body[data-state="thinking"] #stateWave{border-color:rgba(255,201,120,.8);
+  box-shadow:0 0 60px rgba(255,201,120,.5),inset 0 0 60px rgba(255,201,120,.35);
+  animation:stateRipple 2.2s ease-out infinite}
+body[data-state="speaking"] #stateWave{animation:stateRipple 1.1s ease-out infinite}
+@keyframes stateRipple{0%{transform:translate(-50%,-50%) scale(.45);opacity:.95}
+  100%{transform:translate(-50%,-50%) scale(3.1);opacity:0}}
+.rail{display:block;position:relative;z-index:2;border-radius:26px;padding:1vw;gap:0;overflow-y:auto;
+  background:linear-gradient(165deg,rgba(18,30,72,.78),rgba(5,9,30,.72));
+  backdrop-filter:blur(24px) saturate(1.6);
+  box-shadow:0 36px 90px -34px rgba(0,0,0,.95),0 0 70px -18px rgba(94,200,255,.55),
+             inset 0 1px 0 rgba(210,245,255,.22);
+  animation:megaIn 1.15s cubic-bezier(.16,.84,.3,1) both}
+.rail.left{animation-delay:.08s;transform-origin:right center}
+.rail.right{animation-delay:.22s;transform-origin:left center}
+@keyframes megaIn{from{opacity:0;transform:perspective(1200px) rotateY(14deg) translateY(56px) scale(.94)}
+  to{opacity:1;transform:none}}
+.rail::before{content:'';position:absolute;inset:0;border-radius:26px;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--ga),transparent 0 62%,#5FF2C8 76%,#5EC8FF 86%,#8B7CFF 94%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;animation:borderFlow 5s linear infinite}
+@keyframes borderFlow{to{--ga:360deg}}
+.rail .card{background:transparent;border:0;box-shadow:none;backdrop-filter:none;border-radius:0;
+  border-top:1px solid rgba(140,220,255,.16);padding:.35vw 0 .8vw;animation:none;opacity:1;transform:none}
+.rail .card:first-of-type{border-top:0}
+.rail .card:hover{transform:none;box-shadow:none;border-color:rgba(140,220,255,.16)}
+.rail .ttl{font-size:13px;letter-spacing:.3em;padding:10px 4px;color:#EAFBFF}
+.rail .ttl::before{width:9px;height:9px}
+.rail .bd{padding:8px 4px;gap:10px}
+.rail .kv{font-size:14px}.rail .kv b{font-size:15px}
+.briefText{font-size:15px;line-height:1.65}
+.wavewrap{height:7.5vw}.mapwrap{height:13vw}.officeMini{height:10vw}.miniFeed{height:10.5vw}
+.arow{font-size:13.5px;padding:10px 12px}
+.megaHead{position:relative;padding:.4vw .2vw .9vw}
+.megaHead .mhK{font:600 10px/1 var(--tech);letter-spacing:.42em;text-transform:uppercase;color:var(--mint)}
+.megaHead .mhT{font:800 30px/1.08 var(--disp);letter-spacing:.06em;color:#fff;margin-top:6px;
+  text-shadow:0 0 30px rgba(94,200,255,.75)}
+.megaHead .mhT span{background:linear-gradient(90deg,#5FF2C8,#5EC8FF,#8B7CFF);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.megaStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.megaStat{border-radius:16px;padding:12px 10px;text-align:center;
+  background:linear-gradient(160deg,rgba(46,70,150,.5),rgba(10,16,48,.55));
+  border:1px solid rgba(140,220,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.megaStat b{display:block;font:800 26px/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 18px rgba(94,200,255,.8)}
+.megaStat span{display:block;margin-top:5px;font:600 9px/1 var(--tech);letter-spacing:.26em;
+  text-transform:uppercase;color:#9FD8F2}
+.gaugeRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.gauge{text-align:center}
+.gauge .gring{width:74px;height:74px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--mint) calc(var(--p,0)*1%),rgba(255,255,255,.09) 0);
+  box-shadow:0 0 24px rgba(95,242,200,.35);transition:--p .8s}
+.gauge .gring i{width:58px;height:58px;border-radius:50%;background:#0A1132;display:grid;place-items:center;
+  font:700 15px/1 var(--mono);color:#fff;font-style:normal}
+.gauge span{display:block;margin-top:6px;font:600 9px/1 var(--tech);letter-spacing:.24em;
+  text-transform:uppercase;color:#9FD8F2}
+#cpuSpark{width:100%;height:56px;display:block;margin-top:10px;border-radius:14px;
+  background:rgba(6,12,38,.55);border:1px solid rgba(140,220,255,.2)}
+.sparkLbl{display:flex;justify-content:space-between;margin-top:6px;
+  font:600 9px/1 var(--tech);letter-spacing:.24em;text-transform:uppercase;color:#9FD8F2}
+.usageRow #usageRing{width:74px;height:74px}
+#usagePct{font-size:15px}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr}
+  .rail{padding:16px;border-radius:22px}
+  .megaHead .mhT{font-size:26px}.megaStat b{font-size:22px}
+  .gauge .gring{width:64px;height:64px}.gauge .gring i{width:50px;height:50px}
+  .wavewrap{height:90px}.mapwrap{height:210px}.officeMini,.miniFeed{height:170px}
+  #energyLines{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .rail,.rail::before,#energyLines path,#stateWave{animation:none!important}
+}
+
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1249,7 +1340,7 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
 <symbol id="s-core" viewBox="0 0 24 24"><path d="M12 2.6l8.1 4.7v9.4L12 21.4 3.9 16.7V7.3z"/><circle cx="12" cy="12" r="3.2"/></symbol>
 </defs></svg>
 
-<div id="room"></div>
+<div id="room"></div><canvas id="starfield" aria-hidden="true"></canvas><svg id="energyLines" aria-hidden="true"></svg><div id="stateWave" aria-hidden="true"></div>
 
 <div id="gate"><div class="in">
   <div class="g1">AU<span>R</span>A</div>
@@ -1278,6 +1369,22 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
 
   <!-- LEFT RAIL -->
   <div class="rail left">
+    <div class="megaHead"><div class="mhK">command deck</div>
+      <div class="mhT">SYSTEM <span>CONTROL</span></div>
+      <div class="megaStats">
+        <div class="megaStat"><b id="v4Nodes">—</b><span>devices live</span></div>
+        <div class="megaStat"><b id="v4Skills">—</b><span>skills</span></div>
+        <div class="megaStat"><b id="v4Batt">—</b><span>battery</span></div>
+      </div>
+      <div class="gaugeRow">
+        <div class="gauge"><div class="gring" id="gCpu"><i>—</i></div><span>cpu</span></div>
+        <div class="gauge"><div class="gring" id="gMem"><i>—</i></div><span>memory</span></div>
+        <div class="gauge"><div class="gring" id="gDisk"><i>—</i></div><span>disk</span></div>
+        <div class="gauge"><div class="gring" id="gBatt"><i>—</i></div><span>battery</span></div>
+      </div>
+      <canvas id="cpuSpark" aria-hidden="true"></canvas>
+      <div class="sparkLbl"><span>cpu live history</span><span id="v4Lat">— ms</span></div>
+    </div>
     <div class="card officeCard" id="officeCard">
       <div class="ttl">live office<span class="fill"></span><span id="officeBusy">idle</span></div>
       <div class="bd">
@@ -1381,6 +1488,14 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
 
   <!-- RIGHT RAIL -->
   <div class="rail right">
+    <div class="megaHead"><div class="mhK">intelligence</div>
+      <div class="mhT">AURA <span>BRAIN</span></div>
+      <div class="megaStats">
+        <div class="megaStat"><b id="v4Usage">—</b><span>tokens today</span></div>
+        <div class="megaStat"><b id="v4Agents">—</b><span>agents</span></div>
+        <div class="megaStat"><b id="v4Google">—</b><span>google</span></div>
+      </div>
+    </div>
     <div class="card">
       <div class="ttl">speech analysis<span class="fill"></span><span id="micState">idle</span></div>
       <div class="bd"><div class="wavewrap"><canvas id="wave"></canvas></div></div>
@@ -6055,6 +6170,111 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
   document.querySelectorAll('#chips .chip').forEach(function(ch){
     ch.addEventListener('click',function(){ var i=q('input'); i.value=ch.dataset.say; q('send').click(); });
   });
+})();
+
+
+/* ================= v4: starfield, energy lines, mega-panel live data ================= */
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(id){ return document.getElementById(id); }
+  function keyed(path){ var k=new URLSearchParams(location.search).get('key');
+    return path + (k ? (path.indexOf('?')>-1?'&':'?')+'key='+encodeURIComponent(k) : ''); }
+  /* starfield */
+  var sf=el('starfield');
+  if(sf && !reduce){
+    var sctx=sf.getContext('2d'), stars=[];
+    function sSize(){ sf.width=innerWidth; sf.height=innerHeight;
+      stars=[]; var n=Math.min(220, Math.floor(innerWidth*innerHeight/9000));
+      for(var i=0;i<n;i++) stars.push({x:Math.random()*sf.width,y:Math.random()*sf.height,
+        r:Math.random()*1.6+.3,s:Math.random()*.25+.05,tw:Math.random()*6.28}); }
+    sSize(); addEventListener('resize',sSize);
+    (function sFrame(t){ requestAnimationFrame(sFrame);
+      if(document.hidden) return;
+      sctx.clearRect(0,0,sf.width,sf.height);
+      for(var i=0;i<stars.length;i++){ var st=stars[i];
+        st.y-=st.s; if(st.y<-2){st.y=sf.height+2;st.x=Math.random()*sf.width;}
+        var a=.35+.65*Math.abs(Math.sin(t*.001+st.tw));
+        sctx.beginPath(); sctx.arc(st.x,st.y,st.r,0,6.283);
+        sctx.fillStyle='rgba(190,235,255,'+(a*.8).toFixed(3)+')'; sctx.fill(); }
+    })(0);
+  }
+  /* energy lines core -> panels */
+  var svg=el('energyLines');
+  function drawLines(){
+    if(!svg || innerWidth<=900){ if(svg) svg.innerHTML=''; return; }
+    var orb=el('orbWrap'), L=document.querySelector('.rail.left'), R=document.querySelector('.rail.right');
+    if(!orb||!L||!R) return;
+    var o=orb.getBoundingClientRect(), cx=o.left+o.width/2, cy=o.top+o.height/2;
+    var lr=L.getBoundingClientRect(), rr=R.getBoundingClientRect();
+    function path(x2,y2,color,cls){
+      var mx=(cx+x2)/2;
+      return '<path class="'+cls+'" color="'+color+'" stroke="'+color+'" d="M'+cx+' '+cy
+        +' C '+mx+' '+cy+', '+mx+' '+y2+', '+x2+' '+y2+'"/>';
+    }
+    svg.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);
+    svg.innerHTML =
+      path(lr.right, lr.top+lr.height*.22, 'rgba(95,242,200,.55)','') +
+      path(lr.right, lr.top+lr.height*.55, 'rgba(94,200,255,.5)','pulse') +
+      path(lr.right, lr.top+lr.height*.85, 'rgba(139,124,255,.5)','') +
+      path(rr.left, rr.top+rr.height*.22, 'rgba(94,200,255,.55)','pulse') +
+      path(rr.left, rr.top+rr.height*.55, 'rgba(95,242,200,.5)','') +
+      path(rr.left, rr.top+rr.height*.85, 'rgba(255,201,120,.45)','pulse');
+  }
+  drawLines(); addEventListener('resize',drawLines); setInterval(drawLines,4000);
+  /* animated counters + gauges from real /stats and /hud */
+  var shown={};
+  function count(id,val,suffix){
+    var e=el(id); if(!e||val==null||isNaN(val)) return;
+    var from=shown[id]||0, t0=performance.now();
+    (function step(t){ var u=Math.min(1,(t-t0)/700), v=Math.round(from+(val-from)*(1-Math.pow(1-u,3)));
+      e.textContent=v+(suffix||''); if(u<1) requestAnimationFrame(step); else shown[id]=val; })(t0);
+  }
+  function gauge(id,val){
+    var e=el(id); if(!e) return;
+    var v=(val==null||isNaN(val))?0:Math.max(0,Math.min(100,val));
+    e.style.setProperty('--p',v);
+    e.querySelector('i').textContent=(val==null||isNaN(val))?'—':Math.round(v)+'%';
+  }
+  var cpuHist=[];
+  function spark(){
+    var c=el('cpuSpark'); if(!c) return;
+    var d=Math.min(devicePixelRatio||1,2), r=c.getBoundingClientRect();
+    if(!r.width) return;
+    c.width=r.width*d; c.height=r.height*d;
+    var x=c.getContext('2d'); x.setTransform(d,0,0,d,0,0);
+    x.clearRect(0,0,r.width,r.height);
+    if(cpuHist.length<2) return;
+    x.beginPath();
+    cpuHist.forEach(function(v,i){
+      var px=i/(Math.max(39,cpuHist.length-1))*r.width, py=r.height-4-(v/100)*(r.height-10);
+      i?x.lineTo(px,py):x.moveTo(px,py); });
+    x.strokeStyle='rgba(95,242,200,.95)'; x.lineWidth=2.5;
+    x.shadowColor='rgba(95,242,200,.8)'; x.shadowBlur=10; x.stroke();
+    x.lineTo(r.width,r.height); x.lineTo(0,r.height); x.closePath();
+    x.shadowBlur=0; x.fillStyle='rgba(95,242,200,.14)'; x.fill();
+  }
+  function pollV4(){
+    var t0=performance.now();
+    fetch(keyed('/stats')).then(function(r){ return r.json(); }).then(function(d){
+      var lat=el('v4Lat'); if(lat) lat.textContent=Math.round(performance.now()-t0)+' ms';
+      var names=Object.keys(d.devices||{}), s=names.length?d.devices[names[0]]:null;
+      count('v4Nodes',(d.online||[]).length);
+      var skills=(d.online||[]).reduce(function(a,o){return a+(o.skills||0);},0);
+      if(skills) count('v4Skills',skills);
+      if(s){
+        count('v4Batt',s.battery,'%');
+        gauge('gCpu',s.cpu); gauge('gMem',s.memory);
+        gauge('gDisk',s.disk?s.disk.percent:null); gauge('gBatt',s.battery);
+        if(s.cpu!=null){ cpuHist.push(s.cpu); if(cpuHist.length>40) cpuHist.shift(); spark(); }
+      }
+    }).catch(function(){});
+    fetch(keyed('/hud')).then(function(r){ return r.json(); }).then(function(d){
+      count('v4Usage',d.tokens_today);
+      var g=el('v4Google'); if(g) g.textContent=d.google?'ON':'OFF';
+    }).catch(function(){});
+    var ac=el('agentCount'); if(ac) count('v4Agents',parseInt(ac.textContent,10)||0);
+  }
+  pollV4(); setInterval(pollV4,5000);
 })();
 
 </script>
