@@ -47,11 +47,16 @@ PLIST
 }
 
 echo "Installing launch agents..."
+# Purane naam (com.anantkaya.*) wale agents hata do, warna do server chalenge.
+for old in com.anantkaya.assistant.server com.anantkaya.assistant.mac; do
+  launchctl bootout "gui/$UID/$old" 2>/dev/null || true
+  rm -f "$LAUNCH_DIR/$old.plist"
+done
 # Goes through run.sh so the TLS decision lives in exactly one place.
-write_agent "com.anantkaya.assistant.server" "$ROOT/run.sh" \
+write_agent "com.aura.assistant.server" "$ROOT/run.sh" \
 "    <string>server</string>"
 
-write_agent "com.anantkaya.assistant.mac" "$ROOT/.venv/bin/python" \
+write_agent "com.aura.assistant.mac" "$ROOT/.venv/bin/python" \
 "    <string>$ROOT/agents/mac/agent.py</string>"
 
 cat <<DONE

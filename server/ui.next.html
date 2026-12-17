@@ -1,25 +1,22 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JARVIS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&family=Sora:wght@200;300;400;600&display=swap">
+<title>AURA — Ai-Assistent</title>
 
 <style>
 :root{
-  --plum-0:#0E0511; --plum-1:#2B0F2F; --plum-2:#3A1440; --plum-3:#4A1A46;
-  --ink:#120616;
-  --glass:rgba(74,26,70,.42);
+  --plum-0:#010409; --plum-1:#04121F; --plum-2:#062033; --plum-3:#0A2E47;
+  --ink:#010409;
+  --glass:rgba(4,32,51,.42);
   --edge:rgba(96,232,238,.55);
   --edge-soft:rgba(96,232,238,.22);
   --cy:#60E8EE; --cy-dim:#2E8E96;
   --gold:#FFC24A; --gold-hot:#FFE3A0;
   --rose:#FF7BC0; --red:#E8433F; --orange:#FF7A45; --green:#4FE07A;
-  --fg:#F4E7F0; --mid:#C6A6C8; --dim:#8C6F92;
-  --tech:"Chakra Petch",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  --disp:"Sora",system-ui,sans-serif;
+  --fg:#E6F7FF; --mid:#9FD3E8; --dim:#5E8CA3;
+  --tech:"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --disp:system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -31,10 +28,10 @@ body{
 /* ---------- room ---------- */
 #room{position:fixed;inset:0;z-index:0;
   background:
-    radial-gradient(60% 45% at 50% 40%,rgba(150,40,140,.22),transparent 68%),
+    radial-gradient(60% 45% at 50% 40%,rgba(0,180,255,.16),transparent 68%),
     radial-gradient(50% 40% at 8% 88%,rgba(96,232,238,.10),transparent 66%),
-    radial-gradient(46% 38% at 94% 12%,rgba(255,122,69,.10),transparent 66%),
-    linear-gradient(165deg,#170A1B,#0E0511 58%,#080409);
+    radial-gradient(46% 38% at 94% 12%,rgba(0,120,255,.10),transparent 66%),
+    linear-gradient(165deg,#04121F,#010409 58%,#000205);
 }
 #room::after{content:'';position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
   background-image:radial-gradient(rgba(255,255,255,.85) .5px,transparent .5px);background-size:3px 3px}
@@ -50,7 +47,7 @@ body{
 
 /* ---------- glass card ---------- */
 .card{position:relative;border-radius:6px;
-  background:linear-gradient(158deg,rgba(88,30,84,.5),rgba(30,10,34,.44));
+  background:linear-gradient(158deg,rgba(6,42,66,.55),rgba(2,14,24,.5));
   border:1px solid var(--edge-soft);
   backdrop-filter:blur(14px) saturate(1.25);
   box-shadow:0 0 22px rgba(96,232,238,.10),0 18px 44px -22px rgba(0,0,0,.9),
@@ -451,8 +448,8 @@ header .fill{flex:1}
 /* ---------- stage ---------- */
 .stage{position:relative;border-radius:8px;overflow:hidden;min-height:0;
   background:
-    radial-gradient(70% 60% at 50% 46%,rgba(120,30,110,.34),transparent 70%),
-    linear-gradient(160deg,rgba(58,20,64,.66),rgba(20,8,24,.72));
+    radial-gradient(70% 60% at 50% 46%,rgba(0,110,180,.30),transparent 70%),
+    linear-gradient(160deg,rgba(4,34,54,.66),rgba(1,8,16,.78));
   border:1px solid rgba(96,232,238,.3);
   box-shadow:0 0 40px rgba(96,232,238,.12),inset 0 1px 0 rgba(180,255,255,.14),
              0 30px 70px -30px rgba(0,0,0,.95);
@@ -849,6 +846,398 @@ footer{animation-delay:.34s}
   .ofOv .pill{font-size:1.6vw}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- legacy ring core (superseded by AURA orb) ---------- */
+#reactor{position:absolute;left:50%;top:46%;width:min(38vw,52vh);aspect-ratio:1;
+  transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+#reactor svg{width:100%;height:100%;overflow:visible}
+#reactor .ring{fill:none;stroke:rgba(96,232,238,.5);stroke-width:1}
+#reactor .ring.dash{stroke-dasharray:4 10;animation:spin 40s linear infinite;transform-origin:center}
+#reactor .ring.dash2{stroke-dasharray:60 18 6 18;animation:spinR 26s linear infinite;transform-origin:center;
+  stroke:rgba(96,232,238,.75);stroke-width:2}
+#reactor .ring.seg{stroke-dasharray:22 14;animation:spin 16s linear infinite;transform-origin:center;
+  stroke:rgba(140,240,255,.9);stroke-width:5}
+#reactor .core{fill:rgba(190,250,255,.95);filter:drop-shadow(0 0 18px rgba(96,232,238,.95));
+  animation:pulse 3.2s ease-in-out infinite;transform-origin:center}
+#reactor .halo{fill:rgba(96,232,238,.10);animation:pulse 3.2s ease-in-out infinite;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinR{to{transform:rotate(-360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+body[data-state="listening"] #reactor .core{animation-duration:.7s}
+body[data-state="listening"] #reactor .ring.seg{animation-duration:4s;stroke:rgba(120,255,210,.95)}
+body[data-state="thinking"] #reactor .ring.dash2{animation-duration:6s}
+body[data-state="working"] #reactor .ring.dash{animation-duration:10s}
+body[data-state="speaking"] #reactor .core{animation-duration:.45s}
+body[data-state="error"] #reactor .core{fill:rgba(255,150,130,.95);
+  filter:drop-shadow(0 0 18px rgba(255,90,70,.9))}
+#mic{border-radius:999px!important;padding:.7em 1.6em!important;
+  border:1px solid var(--edge)!important;color:var(--cy)!important;
+  box-shadow:0 0 18px rgba(96,232,238,.35),inset 0 0 12px rgba(96,232,238,.18)}
+body[data-state="listening"] #mic{background:rgba(96,232,238,.25)!important;
+  box-shadow:0 0 30px rgba(96,232,238,.8)}
+@media (prefers-reduced-motion:reduce){
+  #reactor .ring,#reactor .core,#reactor .halo{animation:none!important}
+}
+@media (max-width:760px){#reactor{width:min(72vw,44vh);top:38%}}
+
+/* ---------- legacy HUD layer (superseded) ---------- */
+#gate{background:radial-gradient(50% 40% at 50% 46%,rgba(0,90,140,.35),#010409 72%)}
+#gate .g1{color:#EAFBFF;text-shadow:0 0 3vw rgba(96,232,238,.8)}
+#gate .g1 span{color:var(--cy)}
+#bootlog{margin-top:1.6vw;font:400 .72vw/1.9 var(--mono);letter-spacing:.22em;
+  text-transform:uppercase;color:rgba(140,230,255,.75);min-height:7em}
+#bootlog div{opacity:0;animation:bootin .5s forwards}
+@keyframes bootin{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+#particles{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.stage .sweep{background:linear-gradient(90deg,transparent,rgba(96,232,238,.14),transparent);
+  animation:sweepmove 7s ease-in-out infinite}
+@keyframes sweepmove{0%,100%{transform:translateX(-60%)}50%{transform:translateX(60%)}}
+.card{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.ttl{text-shadow:0 0 12px rgba(96,232,238,.6)}
+#reactor .tick{stroke:rgba(140,240,255,.55);stroke-width:1}
+#reactor .tick.major{stroke:rgba(190,250,255,.95);stroke-width:2}
+#reactor .arc{fill:none;stroke:rgba(0,200,255,.85);stroke-width:3;stroke-linecap:round;
+  filter:drop-shadow(0 0 6px rgba(0,200,255,.8))}
+#reactor .arc2{fill:none;stroke:rgba(120,255,210,.7);stroke-width:2;stroke-linecap:round}
+#reactor .spinSlow{animation:spin 60s linear infinite;transform-origin:center}
+#reactor .spinRev{animation:spinR 34s linear infinite;transform-origin:center}
+body[data-state="thinking"] #reactor .spinRev{animation-duration:8s}
+body[data-state="listening"] #reactor .arc{stroke:rgba(120,255,210,.95)}
+body[data-state="error"] #reactor .arc{stroke:rgba(255,110,90,.95)}
+@media (prefers-reduced-motion:reduce){
+  #reactor .spinSlow,#reactor .spinRev,.stage .sweep,#bootlog div{animation:none!important}
+  #bootlog div{opacity:1}
+}
+
+@media (max-width:900px){
+  #app{display:flex;flex-direction:column;overflow-y:auto;height:100dvh}
+  #app header{order:0;flex-wrap:wrap}
+  #app .stage{order:1;min-height:52vh;flex:none}
+  #app .rail.left{order:2}
+  #app .rail.right{order:3}
+  #app footer{order:4;position:sticky;bottom:0}
+  #reactor{width:min(78vw,42vh)}
+}
+
+/* ============================================================
+   AURA — original next-gen layer (beyond movie HUDs)
+   Living neural orb, aurora glass, spatial panels.
+   ============================================================ */
+:root{
+  --ink:#050714; --violet:#8B7CFF; --mint:#5FF2C8; --sky:#5EC8FF;
+  --cy:#7FE7FF; --cy-dim:#3E7FA6; --gold:#FFC978; --gold-hot:#FFE7BC;
+  --edge:rgba(150,170,255,.45); --edge-soft:rgba(150,170,255,.16);
+  --fg:#EEF2FF; --mid:#B9C4E8; --dim:#7787B8; --px:0; --py:0;
+}
+body{background:#04050F}
+#room{background:
+  radial-gradient(55% 42% at calc(50% + var(--px)*2%) 38%,rgba(124,92,255,.28),transparent 68%),
+  radial-gradient(48% 40% at 6% 92%,rgba(46,230,190,.16),transparent 66%),
+  radial-gradient(44% 38% at 96% 8%,rgba(70,150,255,.20),transparent 66%),
+  radial-gradient(30% 26% at 78% 84%,rgba(255,110,200,.10),transparent 70%),
+  linear-gradient(160deg,#0A0D2A,#04050F 55%,#02030A);
+  animation:aurora 26s ease-in-out infinite alternate}
+@keyframes aurora{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(24deg) brightness(1.12)}}
+#app{grid-template-rows:auto 1fr auto auto;gap:14px;padding:16px}
+.card{clip-path:none;border-radius:20px;
+  background:linear-gradient(155deg,rgba(38,42,92,.42),rgba(10,12,38,.46));
+  border:1px solid var(--edge-soft);
+  backdrop-filter:blur(22px) saturate(1.5);
+  box-shadow:0 24px 60px -28px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.14);
+  transform-style:preserve-3d;will-change:transform}
+.card::before,.card::after{display:none}
+.card.lit{border-color:rgba(150,170,255,.4);box-shadow:0 24px 60px -24px rgba(90,80,255,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+.ttl{font-size:10px;letter-spacing:.26em;color:#AFC0FF;border-bottom:1px solid rgba(150,170,255,.14);padding:12px 16px}
+.ttl em{color:var(--mint)}
+.bd{padding:12px 16px;gap:8px}
+.kv{font-size:12px;color:var(--mid)} .kv b{color:#fff}
+header{border-radius:999px;padding:10px 18px}
+.crest{width:34px;height:34px;border-radius:50%;font-size:17px;color:#0A1030;
+  background:radial-gradient(circle at 35% 30%,#DFFFF4,var(--mint) 45%,var(--violet));
+  box-shadow:0 0 24px rgba(95,242,200,.55)}
+.wm{font-size:19px;letter-spacing:.46em;color:#fff;text-shadow:0 0 22px rgba(139,124,255,.7)}
+.wm span{color:var(--mint)}
+.modechip{border-radius:999px;background:linear-gradient(90deg,var(--mint),var(--sky));color:#06121F;
+  font-size:10px;padding:7px 13px;box-shadow:0 0 20px rgba(95,242,200,.45)}
+.hchip{border-radius:999px;font-size:11px;padding:7px 12px;background:rgba(16,20,56,.45)}
+.stage{border-radius:28px;overflow:hidden;transform:none;
+  background:radial-gradient(70% 62% at 50% 44%,rgba(84,70,220,.20),rgba(6,8,30,.30) 70%);
+  border:1px solid var(--edge-soft);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px -40px rgba(70,60,255,.55)}
+.stage .sweep{display:none}
+#lattice{opacity:.13;filter:saturate(1.3)}
+#orbWrap{position:absolute;left:50%;top:45%;width:min(46vw,64vh);aspect-ratio:1;
+  transform:translate(calc(-50% + var(--px)*14px),calc(-50% + var(--py)*10px));z-index:2;pointer-events:none}
+#coreOrb{position:absolute;inset:0;width:100%;height:100%}
+#orbGlow{position:absolute;inset:12%;border-radius:50%;
+  background:radial-gradient(circle,rgba(150,140,255,.42),rgba(95,242,200,.14) 55%,transparent 72%);
+  filter:blur(18px);animation:orbBreathe 4.6s ease-in-out infinite}
+@keyframes orbBreathe{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.09);opacity:1}}
+body[data-state="listening"] #orbGlow{animation-duration:1.1s}
+body[data-state="thinking"] #orbGlow{background:radial-gradient(circle,rgba(255,201,120,.4),rgba(139,124,255,.16) 55%,transparent 72%)}
+body[data-state="error"] #orbGlow{background:radial-gradient(circle,rgba(255,110,90,.45),transparent 70%)}
+#ribbon{position:absolute;left:6%;right:6%;bottom:21%;width:88%;height:64px;z-index:2;pointer-events:none;opacity:.9}
+.mini{border-radius:16px;background:rgba(14,17,52,.5);border:1px solid var(--edge-soft);
+  backdrop-filter:blur(16px);box-shadow:0 18px 44px -24px rgba(0,0,0,.8)}
+.mini h5{color:#AFC0FF;letter-spacing:.24em}
+.stagehead .t{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:#C9D4FF}
+.stagehead .t b{color:#fff}
+.answer{border-radius:20px;background:linear-gradient(155deg,rgba(30,34,84,.55),rgba(8,10,34,.5));
+  border:1px solid var(--edge-soft);backdrop-filter:blur(18px);padding:14px 18px}
+.answer .lb{color:var(--mint);letter-spacing:.26em}
+#reply{font-size:17px;line-height:1.55;color:#F4F7FF}
+footer{border-radius:999px;padding:10px 14px;gap:12px}
+#input{font-size:15px}
+.btn{border-radius:999px!important;border:1px solid var(--edge-soft)!important;
+  background:rgba(22,26,70,.55)!important;color:#DCE6FF!important;padding:.65em 1.3em!important;
+  transition:transform .18s,box-shadow .18s,background .18s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 26px -12px rgba(120,110,255,.8);background:rgba(52,58,140,.6)!important}
+#mic{border-color:rgba(95,242,200,.55)!important;color:#BFFFF0!important;
+  box-shadow:0 0 24px rgba(95,242,200,.35),inset 0 0 14px rgba(95,242,200,.16)}
+body[data-state="listening"] #mic{background:rgba(95,242,200,.28)!important;box-shadow:0 0 40px rgba(95,242,200,.85)}
+#chips{grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:0 6px}
+.chip{cursor:pointer;border-radius:999px;border:1px solid var(--edge-soft);
+  background:rgba(20,24,66,.5);color:#C9D4FF;font:500 12px/1 var(--tech);
+  padding:9px 15px;backdrop-filter:blur(12px);transition:.18s}
+.chip:hover{transform:translateY(-2px);border-color:rgba(95,242,200,.6);color:#fff;
+  box-shadow:0 12px 28px -14px rgba(95,242,200,.7)}
+.kbdHint{margin-left:auto;font:400 11px/1 var(--mono);color:var(--dim);letter-spacing:.08em}
+.usageRow{display:flex;align-items:center;gap:12px}
+#usageRing{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--mint) 0%,rgba(255,255,255,.08) 0);position:relative}
+#usageRing::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#0B0E30}
+#usagePct{position:relative;font:600 11px/1 var(--mono);color:#fff}
+#gate{background:radial-gradient(52% 42% at 50% 44%,rgba(96,80,255,.34),#04050F 74%)}
+#gate .g1{font-size:52px;letter-spacing:.52em;color:#fff;text-shadow:0 0 44px rgba(139,124,255,.9)}
+#gate .g1 span{color:var(--mint)}
+#gate .g2{color:#AFC0FF}
+#bootlog{color:rgba(175,192,255,.8);font-size:11px}
+.gWrap{border-radius:24px;background:linear-gradient(155deg,rgba(24,28,76,.94),rgba(6,8,30,.94))}
+.gWrap::before,.gWrap::after,.gCanvas::before,.gCanvas::after{display:none}
+.gCanvas{border-radius:18px}
+@media (max-width:900px){
+  #app{gap:10px;padding:10px}
+  #app .stage{min-height:56vh}
+  #orbWrap{width:min(84vw,46vh);top:42%}
+  #ribbon{bottom:24%}
+  .wm{font-size:15px}.hchip{font-size:10px;padding:6px 9px}
+  #reply{font-size:15px}.kbdHint{display:none}
+  #gate .g1{font-size:38px}
+  footer{border-radius:24px;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  #room,#orbGlow{animation:none!important}
+  .card,.chip,.btn{transition:none!important}
+}
+
+/* ---- AURA full-dashboard consistency: every section ---- */
+::selection{background:rgba(95,242,200,.35)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.rail{scrollbar-color:rgba(150,170,255,.4) transparent}
+.rail::-webkit-scrollbar-thumb{background:rgba(150,170,255,.35);border-radius:99px}
+/* header status */
+.vchip{cursor:pointer}.vchip select{background:transparent;color:#fff;border:0;outline:none;font:inherit}
+.vchip select option{color:#111}
+#clock{font-variant-numeric:tabular-nums;color:#fff}
+/* left rail: office / brief / scan */
+.officeMini,.miniFeed{border-radius:14px;overflow:hidden;border:1px solid var(--edge-soft)}
+.ofBarRow{font-size:11px;color:var(--mid)} .ofBarRow b{color:var(--mint)}
+.ofOpen{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#AFC0FF;text-align:center}
+.briefText{font-size:13.5px;line-height:1.6;color:#EDF1FF;margin:0}
+.dLine{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mint)}
+.decisions{display:grid;gap:8px}
+.decisions>*{border-radius:14px;border:1px solid rgba(255,201,120,.35);
+  background:linear-gradient(150deg,rgba(80,58,20,.35),rgba(20,16,50,.5));padding:10px 12px}
+.scanSum{border-radius:12px;border:1px solid rgba(255,140,110,.35);
+  background:rgba(70,26,30,.32);padding:9px 12px;font:400 12px/1.5 var(--mono);color:#FFD9CE}
+/* stage columns: thought stream / timeline / crew */
+.thoughts{display:grid;gap:7px;max-height:34vh;overflow-y:auto;scrollbar-width:thin}
+.thoughts .th,.thoughts>div{border-radius:12px;border:1px solid rgba(150,170,255,.14);
+  background:rgba(16,20,60,.42);padding:8px 11px;font-size:12px;line-height:1.45;color:#D8E1FF}
+.thEmpty{color:var(--dim)!important;font-style:italic;text-align:center}
+#crew .arow,.alist .arow{border-radius:14px;padding:9px 12px;font-size:12.5px;
+  background:rgba(16,20,60,.4);border:1px solid rgba(150,170,255,.12)}
+.arow.on{border-color:rgba(95,242,200,.5);background:rgba(40,90,80,.28);color:#fff}
+.arow .ck{border-color:rgba(95,242,200,.6);color:var(--mint)}
+.arow .ck.done{background:var(--mint);color:#06251C}
+.arow em{color:#93A5DD}
+/* mode panel */
+#modePanel{border-radius:18px;border:1px solid var(--edge-soft);
+  background:linear-gradient(155deg,rgba(34,38,96,.6),rgba(8,10,36,.62));
+  backdrop-filter:blur(20px);box-shadow:0 26px 60px -28px rgba(0,0,0,.85)}
+.mpHead{color:#AFC0FF;letter-spacing:.24em;text-transform:uppercase;font-size:10px}
+.mpHead em{color:var(--mint)}
+.mpCap{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#93A5DD}
+.mpRow{display:flex;justify-content:space-between;gap:10px;font:400 12px/1.6 var(--mono);color:var(--mid)}
+.mpRow b{color:#fff;font-weight:500}
+.mpBig{font-size:22px;color:#fff}
+/* answer / transcript / progress */
+.heard{font-size:12px;color:#93A5DD}.heard b{color:#D8E1FF}
+.progline{display:flex;align-items:center;gap:12px;font:500 10px/1 var(--mono);
+  letter-spacing:.2em;text-transform:uppercase;color:#93A5DD;margin-top:10px}
+.progline .track{flex:1;height:5px}
+.track{background:rgba(255,255,255,.08);border-radius:99px}
+.track i{background:linear-gradient(90deg,var(--violet),var(--mint))!important;
+  box-shadow:0 0 12px rgba(95,242,200,.55)}
+.caret{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+/* confirm dialog */
+#confirm{border-radius:20px;border:1px solid rgba(255,201,120,.5);
+  background:linear-gradient(155deg,rgba(56,44,96,.92),rgba(14,12,44,.94));
+  backdrop-filter:blur(22px);box-shadow:0 34px 80px -30px rgba(0,0,0,.9);padding:18px}
+#confirm .q{font-size:15px;line-height:1.55;color:#FFF6E6}
+#confirm .btn.yes{background:linear-gradient(90deg,var(--mint),var(--sky))!important;color:#06121F!important;font-weight:700}
+/* right rail: speech / earth / systems / agents */
+.wavewrap,.mapwrap{border-radius:14px;overflow:hidden}
+.maplegend{font-size:11px;color:var(--mid)} .maplegend b{color:#fff}
+/* alerts + toasts */
+.aRow{border-radius:14px;border:1px solid rgba(150,170,255,.16);background:rgba(16,20,60,.45);padding:10px 12px}
+.aRow .t{color:#fff;font-size:13px}
+#toasts{position:fixed;right:18px;top:18px;z-index:60;display:grid;gap:10px;max-width:min(360px,86vw)}
+#toasts>*{border-radius:16px;border:1px solid rgba(255,201,120,.45);
+  background:linear-gradient(150deg,rgba(64,48,96,.92),rgba(16,14,48,.94));
+  backdrop-filter:blur(18px);box-shadow:0 24px 56px -24px rgba(0,0,0,.9);
+  padding:13px 16px;color:#FFF3E0;font-size:13px;line-height:1.5}
+/* popups: globe / scan / office */
+.gSide{border-radius:18px;border:1px solid var(--edge-soft);
+  background:linear-gradient(160deg,rgba(28,32,86,.66),rgba(8,10,36,.66));backdrop-filter:blur(20px)}
+.gTitle{color:#C9D4FF;letter-spacing:.26em}
+.gX{border-radius:50%;border:1px solid var(--edge-soft);color:#C9D4FF}
+.gX:hover{border-color:rgba(255,140,110,.7);color:#FFB4A0;background:rgba(120,40,40,.25)}
+.gBlock{border-radius:14px;border:1px solid rgba(150,170,255,.14);background:rgba(14,17,54,.5);padding:11px 13px}
+.gBig{color:#fff}
+.gBtn{border-radius:50%;border:1px solid var(--edge-soft);background:rgba(14,17,54,.72);color:#D8E1FF}
+.gBtn:hover{border-color:rgba(95,242,200,.6);color:#fff;background:rgba(40,90,80,.4)}
+.gZoom,.gCoord{border-radius:12px;border:1px solid var(--edge-soft);background:rgba(10,13,44,.66);color:#D8E1FF}
+.gZoom b,.gHint{color:#93A5DD}
+.diagHead .dhTitle{color:#C9D4FF;letter-spacing:.26em;text-transform:uppercase}
+.dhVerdict{color:var(--mint)}
+.scanLog{font:400 11.5px/1.7 var(--mono);color:#B9C4E8}
+.ofCard{border-radius:14px;border:1px solid rgba(150,170,255,.16);background:rgba(14,17,54,.5)}
+.ofAdd{border-radius:999px;border:1px dashed rgba(150,170,255,.4);background:none;color:#C9D4FF;
+  padding:9px 14px;cursor:pointer;font:500 12px/1 var(--tech)}
+.ofAdd:hover{border-color:var(--mint);color:#fff}
+/* footer controls */
+#eq i{background:linear-gradient(var(--mint),var(--violet));border-radius:99px;
+  box-shadow:0 0 9px rgba(95,242,200,.55)}
+#input::placeholder{color:#7787B8}
+#hands.on{background:rgba(95,242,200,.25)!important;border-color:rgba(95,242,200,.65)!important;color:#EFFFF8!important}
+/* bars / radar accents */
+.bars i{background:linear-gradient(var(--violet),rgba(139,124,255,.2));border-radius:4px 4px 0 0}
+.bars i.hot{background:linear-gradient(var(--mint),rgba(95,242,200,.25));box-shadow:0 0 12px rgba(95,242,200,.5)}
+@media (max-width:900px){
+  .thoughts{max-height:26vh}
+  #toasts{right:10px;top:10px}
+  .briefText{font-size:13px}
+}
+
+/* ================= v3: spatial command deck (full-layout overhaul) =================
+   Composition badla hai, sirf centre nahi: header floating command bar,
+   left/right rails holographic columns (halki si 3D depth ke saath), stage
+   beech mein elevated, chips floating, footer ek dock. Bade animations:
+   entrance choreography, energy flow, ambient drift, hover depth. */
+#room{background:
+  radial-gradient(55% 42% at 50% 34%,rgba(94,200,255,.20),transparent 68%),
+  radial-gradient(42% 55% at 4% 70%,rgba(139,124,255,.16),transparent 68%),
+  radial-gradient(42% 55% at 96% 26%,rgba(95,242,200,.12),transparent 68%),
+  linear-gradient(160deg,#071426,#030712 55%,#01030a);
+  animation:roomDrift 26s ease-in-out infinite alternate}
+@keyframes roomDrift{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(14deg) brightness(1.12)}}
+body::before{content:'';position:fixed;inset:-40%;z-index:0;pointer-events:none;opacity:.5;
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0 82%,rgba(94,200,255,.07) 90%,transparent 100%);
+  animation:ambientSpin 60s linear infinite}
+@keyframes ambientSpin{to{transform:rotate(360deg)}}
+#app{grid-template-columns:19.5vw 1fr 20.5vw;gap:1vw;padding:1vw 1.1vw;perspective:1600px}
+.card{border-radius:20px;border:1px solid rgba(140,220,255,.20);
+  background:linear-gradient(155deg,rgba(20,34,64,.62),rgba(6,10,26,.55));
+  box-shadow:0 24px 60px -28px rgba(0,0,0,.95),0 0 34px -12px rgba(94,200,255,.35),
+             inset 0 1px 0 rgba(200,240,255,.16);
+  transition:transform .45s cubic-bezier(.2,.8,.25,1),box-shadow .45s,border-color .45s}
+.card::before,.card::after{display:none}
+.card:hover{border-color:rgba(140,230,255,.45);
+  box-shadow:0 34px 80px -30px rgba(0,0,0,.95),0 0 54px -10px rgba(94,200,255,.55),
+             inset 0 1px 0 rgba(200,240,255,.22)}
+.ttl{padding:.75vw .9vw;font-size:.74vw;letter-spacing:.24em;color:#BDEFFF;border-bottom:1px solid rgba(140,220,255,.14)}
+.ttl::before{content:'';width:.5vw;height:.5vw;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#DFFBFF,#35C8FF 60%,transparent 72%);
+  box-shadow:0 0 12px #35C8FF;animation:ttlPulse 2.6s ease-in-out infinite}
+@keyframes ttlPulse{50%{transform:scale(1.45);opacity:.65}}
+.bd{padding:.75vw .9vw;gap:.55vw}
+.kv{font-size:.84vw}.track{height:.42vw}
+.track i{transition:width .9s cubic-bezier(.2,.8,.25,1)}
+header.card{border-radius:999px;padding:.6vw 1.1vw;
+  background:linear-gradient(90deg,rgba(24,40,78,.72),rgba(8,14,34,.6) 55%,rgba(10,44,52,.62))}
+.crest{border-radius:50%;background:conic-gradient(from 210deg,#35C8FF,#8B7CFF,#5FF2C8,#35C8FF);
+  color:#04121F;animation:crestSpin 9s linear infinite}
+@keyframes crestSpin{to{filter:hue-rotate(360deg)}}
+.hchip{border-radius:999px;padding:.5vw .85vw;background:rgba(10,20,44,.5)}
+.modechip{border-radius:999px}
+.rail{gap:1vw;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rail.left{transform:rotateY(4.5deg);transform-origin:right center}
+.rail.right{transform:rotateY(-4.5deg);transform-origin:left center}
+.rail .card{animation:panelIn .9s cubic-bezier(.16,.84,.3,1) both}
+.rail.left .card:nth-child(1){animation-delay:.05s}.rail.left .card:nth-child(2){animation-delay:.18s}
+.rail.left .card:nth-child(3){animation-delay:.31s}.rail.right .card:nth-child(1){animation-delay:.12s}
+.rail.right .card:nth-child(2){animation-delay:.25s}.rail.right .card:nth-child(3){animation-delay:.38s}
+.rail.right .card:nth-child(4){animation-delay:.51s}
+@keyframes panelIn{from{opacity:.25;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+.stage{border-radius:28px;overflow:hidden;position:relative;
+  background:radial-gradient(70% 60% at 50% 38%,rgba(40,80,160,.28),rgba(4,8,22,.35) 72%);
+  border:1px solid rgba(140,220,255,.16);
+  box-shadow:inset 0 0 90px rgba(30,90,200,.18),0 30px 80px -34px rgba(0,0,0,.95);
+  animation:panelIn 1s .1s cubic-bezier(.16,.84,.3,1) both}
+.answer{background:linear-gradient(150deg,rgba(16,30,62,.72),rgba(6,12,30,.6));
+  border:1px solid rgba(140,220,255,.22);border-radius:20px;padding:1vw 1.2vw;
+  backdrop-filter:blur(16px)}
+#reply{font-size:1.25vw;line-height:1.55}
+.th{animation:thIn .55s cubic-bezier(.2,.8,.3,1) both}
+@keyframes thIn{from{opacity:0;transform:translateX(-14px)}}
+.arow{border-radius:14px;padding:.55vw .7vw;transition:.3s}
+.arow:hover{transform:translateX(4px)}
+#chips{display:flex;gap:.55vw;justify-content:center;flex-wrap:wrap;align-items:center}
+.chip{border-radius:999px;padding:.55vw 1vw;font-size:.8vw;cursor:pointer;
+  background:linear-gradient(150deg,rgba(28,48,92,.7),rgba(8,16,38,.65));
+  border:1px solid rgba(140,220,255,.3);color:#DFF4FF;transition:.3s;
+  animation:chipFloat 5s ease-in-out infinite}
+.chip:nth-child(2n){animation-delay:-1.6s}.chip:nth-child(3n){animation-delay:-3.1s}
+@keyframes chipFloat{50%{transform:translateY(-4px)}}
+.chip:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 12px 30px -12px rgba(94,200,255,.7)}
+footer.card{grid-column:1/-1;border-radius:999px;padding:.65vw .8vw;display:flex;gap:.6vw;align-items:center;
+  background:linear-gradient(90deg,rgba(18,34,72,.78),rgba(6,14,34,.7))}
+footer #input{flex:1;background:rgba(4,10,26,.65);border:1px solid rgba(140,220,255,.25);
+  border-radius:999px;padding:.8vw 1.2vw;color:#EAF7FF;font-size:.95vw;outline:none;transition:.3s}
+footer #input:focus{border-color:#35C8FF;box-shadow:0 0 0 3px rgba(53,200,255,.22),0 0 28px rgba(53,200,255,.35)}
+footer .btn{border-radius:999px;padding:.8vw 1.3vw;font-size:.85vw;letter-spacing:.08em;transition:.3s}
+footer .btn:hover{transform:translateY(-2px) scale(1.04)}
+#mic{width:3.4vw;height:3.4vw;border-radius:50%!important;padding:0!important;font-size:.8vw;
+  background:radial-gradient(circle at 35% 30%,#9FF3FF,#1E9BD8 55%,#0B4E86);
+  color:#03263F;font-weight:700;box-shadow:0 0 34px rgba(53,200,255,.65)}
+#mic.rec{animation:micPulse 1s ease-in-out infinite;background:radial-gradient(circle at 35% 30%,#FFD9D2,#FF5A4E 55%,#8E1F16);color:#FFF}
+@keyframes micPulse{50%{transform:scale(1.14);box-shadow:0 0 60px rgba(255,90,78,.9)}}
+#liveTranscript{position:fixed;left:50%;bottom:7.5vw;transform:translateX(-50%) translateY(12px);z-index:40;
+  max-width:min(72vw,900px);padding:.8vw 1.4vw;border-radius:999px;opacity:0;pointer-events:none;
+  background:linear-gradient(150deg,rgba(14,30,66,.88),rgba(6,12,30,.85));
+  border:1px solid rgba(140,230,255,.5);color:#EAFBFF;font-size:1.05vw;text-align:center;
+  box-shadow:0 20px 50px -18px rgba(0,0,0,.9),0 0 36px rgba(53,200,255,.4);transition:.35s}
+#liveTranscript.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#liveTranscript .interim{opacity:.55}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;overflow-y:auto}
+  .rail.left,.rail.right{transform:none}
+  header.card{border-radius:22px;flex-wrap:wrap}
+  #mic{width:58px;height:58px}
+  #reply{font-size:17px}.ttl{font-size:11px}.kv{font-size:13px}
+  footer.card{border-radius:26px;position:sticky;bottom:8px;flex-wrap:wrap}
+  footer #eq{display:none}
+  footer #input{flex:1 1 55%;min-width:0;padding:13px 16px;font-size:15px}
+  footer .btn{padding:12px 14px;font-size:13px}
+  #mic{width:52px;height:52px}
+  #liveTranscript{bottom:110px;font-size:16px;max-width:92vw}
+}
+@media (prefers-reduced-motion:reduce){
+  #room,body::before,.crest,.chip,.ttl::before,#mic.rec{animation:none!important}
+  .rail .card,.stage,.th{animation:none!important}
+}
+
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -863,16 +1252,16 @@ footer{animation-delay:.34s}
 <div id="room"></div>
 
 <div id="gate"><div class="in">
-  <div class="g1">JAR<span>V</span>IS</div>
-  <div class="g2">tap to bring the core online</div>
+  <div class="g1">AU<span>R</span>A</div>
+  <div class="g2">tap — core jaag raha hai</div><div id="bootlog"><div style="animation-delay:.1s">neural core · awakening</div><div style="animation-delay:.5s">memory weave · linked</div><div style="animation-delay:.9s">device constellation · mapping</div><div style="animation-delay:1.3s">aura · present</div></div>
 </div></div>
 
 <div id="app" aria-live="polite">
 
   <header class="card">
-    <div class="crest">AI</div>
+    <div class="crest">◉</div>
     <div>
-      <div class="wm">JAR<span>V</span>IS</div>
+      <div class="wm">AU<span>R</span>A</div>
     </div>
     <div class="modechip" id="modeChip">idle</div>
     <div class="fill"></div>
@@ -927,7 +1316,8 @@ footer{animation-delay:.34s}
 
   <!-- STAGE -->
   <div class="stage" id="stage">
-    <canvas id="lattice"></canvas>
+    <div id="orbWrap" aria-hidden="true"><div id="orbGlow"></div><canvas id="coreOrb"></canvas></div>
+    <canvas id="ribbon" aria-hidden="true"></canvas><canvas id="lattice"></canvas>
     <div class="sweep"></div>
     <div class="sheen"></div>
     <div class="curve"></div>
@@ -964,7 +1354,7 @@ footer{animation-delay:.34s}
 
     <div class="stagehead">
       <div>
-        <div class="t">jarvis: <b id="stageTitle">system overview</b></div>
+        <div class="t">aura · <b id="stageTitle">system overview</b></div>
         <div class="u"></div>
       </div>
     </div>
@@ -1010,15 +1400,34 @@ footer{animation-delay:.34s}
       </div>
     </div>
 
+    <div class="card" id="hudCard">
+      <div class="ttl">systems<span class="fill"></span><span id="hudState">—</span></div>
+      <div class="bd">
+        <div class="kv"><span>google</span><b id="hudGoogle">—</b></div>
+        <div class="kv"><span>cloud model</span><b id="hudCloud">—</b></div>
+        <div class="kv"><span>aaj ka usage</span><b id="hudUsage">—</b></div>
+        <div class="usageRow"><div id="usageRing"><span id="usagePct">0%</span></div><div class="track cy" style="flex:1"><i id="hudUsageBar" style="width:0"></i></div></div>
+        <div class="kv"><span>smart tier</span><b id="hudSmart">—</b></div>
+      </div>
+    </div>
+
     <div class="card lit" style="min-height:0">
       <div class="ttl">active agent status<span class="fill"></span><span id="agentCount">0</span></div>
       <div class="bd"><div class="alist" id="agentList"></div></div>
     </div>
   </div>
 
+  <div id="chips" aria-label="suggestions">
+    <button class="chip" data-say="downloads mein kya hai">📁 downloads</button>
+    <button class="chip" data-say="battery kitni hai">🔋 battery</button>
+    <button class="chip" data-say="aaj ka brief do">☀️ aaj ka brief</button>
+    <button class="chip" data-say="mere email check karo">✉️ email</button>
+    <button class="chip" data-say="system scan karo">◎ system scan</button>
+    <span class="kbdHint">⌘K likho · mic bolo · Esc band</span>
+  </div>
   <footer class="card">
     <div id="eq"></div>
-    <input id="input" placeholder="bolo ya likho…" autocomplete="off" spellcheck="false">
+    <input id="input" placeholder="bolo ya likho…  (⌘K)" autocomplete="off" spellcheck="false">
     <button class="btn" id="send">send</button>
     <button class="btn" id="mic">mic</button>
     <button class="btn" id="hands">hands-free</button>
@@ -1066,7 +1475,7 @@ footer{animation-delay:.34s}
     <div class="gBlock"><div class="mpCap">uplink</div>
       <div class="mpRow">link latency<b id="gLat">&mdash;</b></div>
       <div class="mpRow">outbound arcs<b id="gArcs2">0</b></div>
-      <div class="mpCap" style="margin-top:.4vw;opacity:.65">arc tab banta hai jab JARVIS internet pe jaata hai</div></div>
+      <div class="mpCap" style="margin-top:.4vw;opacity:.65">arc tab banta hai jab aura internet pe jaata hai</div></div>
 
     <div class="gBlock"><div class="mpCap">last response</div>
       <div class="gBig" id="gReply" style="font-size:.86vw">&mdash;</div></div>
@@ -1210,10 +1619,10 @@ var latt = (function(){
   // ribbon bundles flowing left→right through the middle
   var RIB = [
     {y:.44,a:.085,f:1.7,ph:0.0,col:'96,232,238',n:9,sp:.55},
-    {y:.52,a:.11 ,f:1.2,ph:1.4,col:'255,194,74',n:11,sp:.42},
-    {y:.49,a:.065,f:2.3,ph:2.7,col:'255,123,192',n:7,sp:.68},
+    {y:.52,a:.11 ,f:1.2,ph:1.4,col:'80,200,255',n:11,sp:.42},
+    {y:.49,a:.065,f:2.3,ph:2.7,col:'120,255,230',n:7,sp:.68},
     {y:.56,a:.09 ,f:1.5,ph:4.1,col:'255,255,255',n:6,sp:.34},
-    {y:.42,a:.10 ,f:1.0,ph:5.3,col:'255,122,69',n:8,sp:.5}
+    {y:.42,a:.10 ,f:1.0,ph:5.3,col:'60,140,255',n:8,sp:.5}
   ];
   function draw(){
     var f = fit(c); if(!f) return;
@@ -1248,13 +1657,13 @@ var latt = (function(){
     for(var e=0;e<EDGES.length;e++){
       var A = NODES[EDGES[e][0]], B = NODES[EDGES[e][1]];
       var ax=A.x*w, ay=A.y*h, bx=B.x*w, by=B.y*h;
-      ctx.strokeStyle = 'rgba(255,194,74,'+(0.10 + energy*0.18)+')';
+      ctx.strokeStyle = 'rgba(96,232,238,'+(0.10 + energy*0.18)+')';
       ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
       // travelling spark
       var k = ((t*0.5 + e*0.137) % 1);
       var sx = ax+(bx-ax)*k, sy = ay+(by-ay)*k;
-      ctx.fillStyle = 'rgba(255,227,160,'+(0.35+energy*0.5)+')';
+      ctx.fillStyle = 'rgba(190,250,255,'+(0.35+energy*0.5)+')';
       ctx.beginPath(); ctx.arc(sx,sy, 1.1 + energy*1.6, 0, 6.283); ctx.fill();
     }
 
@@ -1265,7 +1674,7 @@ var latt = (function(){
       var pulse = 1 + Math.sin(t*3 + n)*0.10 + energy*0.5;
       var rr = N.r * pulse * (Math.min(w,h)/520);
       var g = ctx.createRadialGradient(px,py,0,px,py,rr*7);
-      var c1 = N.core ? '255,120,200' : (N.hub ? '255,227,160' : '255,194,74');
+      var c1 = N.core ? '190,250,255' : (N.hub ? '140,240,255' : '96,200,238');
       g.addColorStop(0,'rgba('+c1+','+(N.core?0.9:0.6)+')');
       g.addColorStop(0.35,'rgba('+c1+',0.16)');
       g.addColorStop(1,'rgba(0,0,0,0)');
@@ -1296,6 +1705,39 @@ var latt = (function(){
     ctx.globalCompositeOperation = 'source-over';
   }
   return draw;
+/* ---- reactor tick ring + energy particles ---- */
+(function(){
+  var g=q('tickRing');
+  if(g){
+    var NS='http://www.w3.org/2000/svg', html='';
+    for(var i=0;i<72;i++){
+      var a=i/72*Math.PI*2, major=i%6===0, r1=major?88:92, r2=97;
+      html+='<line class="tick'+(major?' major':'')+'" x1="'+(100+Math.cos(a)*r1).toFixed(1)
+        +'" y1="'+(100+Math.sin(a)*r1).toFixed(1)+'" x2="'+(100+Math.cos(a)*r2).toFixed(1)
+        +'" y2="'+(100+Math.sin(a)*r2).toFixed(1)+'"/>';
+    }
+    g.innerHTML=html;
+  }
+  var c=q('particles'); if(!c||reduce) return;
+  var ctx=c.getContext('2d'), P=[], W=0,H=0;
+  function size(){ W=c.width=c.offsetWidth; H=c.height=c.offsetHeight; }
+  size(); addEventListener('resize',size);
+  for(var i=0;i<70;i++) P.push({a:Math.random()*6.283,r:.12+Math.random()*.34,
+    s:.0006+Math.random()*.0016,z:Math.random()});
+  (function frame(){
+    requestAnimationFrame(frame);
+    if(!W) size();
+    ctx.clearRect(0,0,W,H);
+    var cx=W/2, cy=H*.46, base=Math.min(W,H), en=window.__ENERGY||.2;
+    for(var i=0;i<P.length;i++){ var p=P[i];
+      p.a+=p.s*(1+en*4);
+      var rr=p.r*base*(1+Math.sin(p.a*3)*.04), x=cx+Math.cos(p.a)*rr, y=cy+Math.sin(p.a)*rr*.92;
+      ctx.beginPath(); ctx.arc(x,y,.7+p.z*1.7,0,6.283);
+      ctx.fillStyle='rgba(140,240,255,'+(.12+p.z*.5*(.4+en)).toFixed(3)+')'; ctx.fill();
+    }
+  })();
+})();
+
 })();
 
 /* ================= waveform ================= */
@@ -3256,6 +3698,7 @@ function setMode(name){
 function setState(s){
   var lbl = {idle:'standby', listening:'listening', thinking:'thinking',
              working:'working', answered:'complete', error:'failed'}[s] || s;
+  document.body.dataset.state = s;
   q('progLabel').textContent = lbl;
   q('micState').textContent = (s==='listening')?'live':(s==='thinking'?'busy':'idle');
   window.__ENERGY = {idle:0.16, listening:0.85, thinking:0.55, working:0.62,
@@ -3548,7 +3991,7 @@ function inboxFromAlert(a){
                 yes:{label:'ab karo', cmd:a.text.replace(/^Yaad dila raha hoon:\s*/i,'')},
                 no:{label:'baad mein'}});
   } else {
-    INBOX.push({id:id, icon:'⚠', sev:2, title:a.text, sub:'jarvis ne khud bataya',
+    INBOX.push({id:id, icon:'⚠', sev:2, title:a.text, sub:'aura ne khud bataya',
                 yes:{label:'dekh liya'}, no:{label:'chhodo'}});
   }
   if(INBOX.length > 8) INBOX.shift();
@@ -4837,7 +5280,8 @@ function speak(text){
     // The microphone stays open in hands-free, so without this the assistant
     // hears itself finish a sentence and treats it as the next instruction.
     if(i === 0) utter.onstart = function(){ speaking = true; speakingSince = Date.now(); };
-    if(i === sentences.length - 1) utter.onend = utter.onerror = function(){ speaking = false; };
+    if(i === sentences.length - 1) utter.onend = utter.onerror = function(){ speaking = false; document.body.dataset.state='idle'; };
+    document.body.dataset.state='speaking';
     speechSynthesis.speak(utter);
   });
 }
@@ -5174,6 +5618,23 @@ addEventListener('keydown', function(e){
 });
 q('modeChip').addEventListener('click', hideMode);
 
+/* ---- HUD systems panel: real data from /hud, placeholder when absent ---- */
+function hudPoll(){
+  fetch(url('/hud')).then(function(r){return r.json();}).then(function(d){
+    q('hudState').textContent = 'online';
+    q('hudGoogle').textContent = d.google ? 'connected' : 'not connected';
+    q('hudCloud').textContent = d.cloud ? 'on' : 'off (local only)'; window.__TTS = !!d.tts;
+    q('hudSmart').textContent = (d.tiers && d.tiers.smart) || '—';
+    if(d.budget > 0){
+      q('hudUsage').textContent = d.tokens_today + ' / ' + d.budget + ' tokens';
+      var pct=Math.min(100, d.tokens_today*100/d.budget); q('hudUsageBar').style.width = pct + '%'; q('usageRing').style.background='conic-gradient(var(--mint) '+pct+'%, rgba(255,255,255,.08) 0)'; q('usagePct').textContent=Math.round(pct)+'%';
+    } else {
+      q('hudUsage').textContent = d.tokens_today + ' tokens';
+    }
+  }).catch(function(){ q('hudState').textContent = '—'; });
+}
+hudPoll(); setInterval(hudPoll, 30000);
+
 /* ================= gate ================= */
 q('gate').addEventListener('click', function(){
   this.classList.add('off');
@@ -5184,5 +5645,416 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
   document.getElementById('gate').classList.add('off'); boot();
 } }, 2600);
 
+
+/* ================= v3 voice: proper fetch + natural reply =================
+   Pehle mic sirf MediaRecorder -> /listen (Whisper) tha: koi live text nahi,
+   Safari pe webm naam ke peeche mp4 jaata tha, chhoti clip chup-chaap gir
+   jaati thi, error generic tha. Ab:
+   1. Browser SpeechRecognition (Chrome/Edge/Safari) primary -- hi-IN,
+      interim text live dikhta hai, final pe auto-send.
+   2. Na mile to server /listen fallback -- sahi mime type, silence pe
+      auto-stop, timeout, saaf Hinglish error.
+   Reply: cloud TTS configured ho to /speak, warna best Hindi/Indian voice,
+   chhote chunks, Chrome cutoff workaround, beech me rok sakte ho. */
+(function(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var live = document.createElement('div');
+  live.id = 'liveTranscript'; live.setAttribute('aria-live','polite');
+  document.body.appendChild(live);
+  function showLive(finalText, interim){
+    if(!finalText && !interim){ live.classList.remove('show'); return; }
+    live.innerHTML = '';
+    if(finalText) live.appendChild(document.createTextNode(finalText));
+    if(interim){
+      var s = document.createElement('span'); s.className = 'interim';
+      s.textContent = (finalText ? ' ' : '') + interim;
+      live.appendChild(s);
+    }
+    live.classList.add('show');
+  }
+  window.__showLive = showLive;
+
+  var recog = null, recogOn = false, finalText = '', sentFinal = false;
+  function recogStop(sendIt){
+    if(recog){ try{ sendIt ? recog.stop() : recog.abort(); }catch(e){} }
+  }
+  function startRecog(){
+    stopSpeaking();
+    finalText = ''; sentFinal = false;
+    recog = new SR();
+    recog.lang = 'hi-IN';            // Hindi + English mix ke liye best
+    recog.interimResults = true;     // bolte hue live text
+    recog.continuous = true;         // lambi baat beech me na kate
+    recog.maxAlternatives = 1;
+    recog.onstart = function(){
+      recogOn = true; setState('listening');
+      q('mic').classList.add('rec'); q('mic').textContent = 'stop';
+      showLive('', 'sun raha hoon… bolo');
+    };
+    recog.onresult = function(e){
+      var interim = '';
+      for(var i = e.resultIndex; i < e.results.length; i++){
+        var r = e.results[i];
+        if(r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      window.__ENERGY = 0.85;
+      showLive(finalText.trim(), interim.trim());
+      q('input').value = (finalText + interim).trim();
+    };
+    recog.onerror = function(e){
+      var msgs = {
+        'not-allowed': 'Mic ki ijazat nahi mili. Browser settings mein mic allow karo.',
+        'service-not-allowed': 'Mic ki ijazat nahi mili. Browser settings mein mic allow karo.',
+        'no-speech': 'Kuch sunai nahi diya — mic ke paas bol ke phir try karo.',
+        'audio-capture': 'Mic mila hi nahi. Mic juda hai ya nahi, check karo.',
+        'network': 'Voice service tak baat nahi pahunchi — server wale tareeke se try karta hoon.'
+      };
+      if(e.error === 'network' || e.error === 'service-not-allowed'){
+        recogOn = false; startRecorder(); return;   // server fallback
+      }
+      if(e.error !== 'aborted') toast('mic', msgs[e.error] || ('Voice error: ' + e.error));
+    };
+    recog.onend = function(){
+      recogOn = false;
+      q('mic').classList.remove('rec'); q('mic').textContent = 'mic';
+      var text = finalText.trim();
+      showLive('', '');
+      if(text && !sentFinal){ sentFinal = true; q('input').value = ''; send(text); }
+      else if(!text) setState('idle');
+    };
+    try{ recog.start(); }
+    catch(e){ startRecorder(); }
+  }
+
+  /* ---- server fallback recorder (sahi mime, auto-stop, timeout) ---- */
+  var recTimer = null, silenceTimer = null;
+  function bestMime(){
+    var types = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus',''];
+    for(var i = 0; i < types.length; i++){
+      if(!types[i] || (window.MediaRecorder && MediaRecorder.isTypeSupported(types[i])))
+        return types[i];
+    }
+    return '';
+  }
+  function startRecorder(){
+    stopSpeaking();
+    openMic().then(function(stream){
+      attachAnalyser(stream);
+      var mime = bestMime();
+      var ext = mime.indexOf('mp4') > -1 ? 'mp4' : (mime.indexOf('ogg') > -1 ? 'ogg' : 'webm');
+      rec = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+      chunks = [];
+      var heardSpeech = false, started = Date.now();
+      rec.ondataavailable = function(e){ if(e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        clearTimeout(recTimer); clearInterval(silenceTimer);
+        detachAnalyser();
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        q('mic').classList.remove('rec'); q('mic').textContent = 'mic';
+        showLive('', '');
+        var blob = new Blob(chunks, {type: mime || 'audio/webm'});
+        if(blob.size < 1200){
+          toast('mic', 'Awaz bahut chhoti thi — mic dabaa ke bolo, phir stop karo.');
+          setState('idle'); return;
+        }
+        var fd = new FormData();
+        fd.append('audio', blob, 'clip.' + ext);
+        setState('thinking');
+        var ctl = ('AbortController' in window) ? new AbortController() : null;
+        var killer = ctl ? setTimeout(function(){ ctl.abort(); }, 60000) : null;
+        fetch(url('/listen'), {method:'POST', body:fd, signal: ctl ? ctl.signal : undefined})
+          .then(function(r){ if(killer) clearTimeout(killer); return r.json(); })
+          .then(function(res){
+            if(res.ignored){ setState('idle'); return; }
+            showAnswer(res);
+          })
+          .catch(function(){
+            showAnswer({reply:'Awaz server tak nahi pahunchi. Server chal raha hai ya nahi, check karo.', ok:false});
+          });
+      };
+      rec.start(250); setState('listening');
+      q('mic').classList.add('rec'); q('mic').textContent = 'stop';
+      showLive('', 'sun raha hoon… bolo, chup hote hi bhej dunga');
+      recTimer = setTimeout(function(){ if(rec && rec.state !== 'inactive') rec.stop(); }, 30000);
+      // Silence auto-stop: bolna band, 1.4s baad khud bhej do.
+      silenceTimer = setInterval(function(){
+        var lvl = (typeof micLevel === 'function') ? micLevel() : 0;
+        if(lvl > 0.02){ heardSpeech = true; silenceTimer._quietSince = 0; }
+        else if(heardSpeech){
+          if(!silenceTimer._quietSince) silenceTimer._quietSince = Date.now();
+          else if(Date.now() - silenceTimer._quietSince > 1400 && Date.now() - started > 1200){
+            if(rec && rec.state !== 'inactive') rec.stop();
+          }
+        }
+      }, 120);
+    }).catch(function(err){
+      var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      toast('mic', denied
+        ? 'Mic ki ijazat nahi mili. Browser settings mein mic allow karo.'
+        : 'Mic khul nahi paya. Koi aur app mic use kar raha hoga.');
+      setState('idle');
+    });
+  }
+
+  q('mic').onclick = function(){
+    if(!LIVE){ demoMic(); return; }
+    if(recogOn){ recogStop(true); return; }
+    if(rec && rec.state !== 'inactive'){ rec.stop(); return; }
+    if(SR) startRecog(); else startRecorder();
+  };
+
+  /* ---- natural voice reply ---- */
+  var cloudAudio = null, resumeTimer = null;
+  window.stopSpeaking = function(){
+    if(cloudAudio){ try{ cloudAudio.pause(); }catch(e){} cloudAudio = null; }
+    if(window.speechSynthesis) speechSynthesis.cancel();
+    if(resumeTimer){ clearInterval(resumeTimer); resumeTimer = null; }
+    speaking = false;
+  };
+  function bestVoice(devanagari){
+    var voices = speechSynthesis.getVoices();
+    if(!voices.length) return null;
+    try{
+      var saved = localStorage.getItem(VOICE_CHOICE);
+      if(saved){
+        var w = voices.filter(function(v){ return v.name === saved; })[0];
+        if(w) return w;
+      }
+    }catch(e){}
+    function score(v){
+      var s = 0, n = v.name.toLowerCase(), lang = (v.lang || '').toLowerCase();
+      if(devanagari ? lang.indexOf('hi') === 0 : lang === 'en-in') s += 50;
+      if(lang.indexOf('hi') === 0) s += 30;
+      if(lang === 'en-in') s += 28;
+      if(/neural|natural|premium|enhanced/.test(n)) s += 22;
+      if(/google/.test(n)) s += 16;                    // Chrome ki Hindi awaaz achhi hai
+      if(/swara|neerja|lekha|veena|priya|isha|kanya|tara/.test(n)) s += 14;
+      if(/microsoft/.test(n)) s += 8;
+      if(v.localService) s += 2;
+      return s;
+    }
+    return voices.slice().sort(function(a,b){ return score(b) - score(a); })[0];
+  }
+  function browserSpeak(line){
+    var devanagari = /[\u0900-\u097F]/.test(line);
+    var voice = bestVoice(devanagari);
+    // Chhote chunks: lambi utterance Chrome beech me kaat deta hai.
+    var chunks = [];
+    line.split(/(?<=[.!?।])\s+/).forEach(function(part){
+      while(part.length > 170){
+        var cut = part.lastIndexOf(' ', 170);
+        chunks.push(part.slice(0, cut > 40 ? cut : 170));
+        part = part.slice(cut > 40 ? cut + 1 : 170);
+      }
+      if(part.trim()) chunks.push(part.trim());
+    });
+    if(!chunks.length) chunks = [line];
+    speaking = true; speakingSince = Date.now();
+    document.body.dataset.state = 'speaking';
+    // Chrome bug: ~15s baad awaaz ruk jaati hai; resume tick use zinda rakhta hai.
+    if(resumeTimer) clearInterval(resumeTimer);
+    resumeTimer = setInterval(function(){
+      if(speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume();
+      else if(!speechSynthesis.speaking && !speechSynthesis.pending){
+        clearInterval(resumeTimer); resumeTimer = null;
+      }
+    }, 5000);
+    chunks.forEach(function(chunk, i){
+      var u = new SpeechSynthesisUtterance(chunk);
+      if(voice){ u.voice = voice; u.lang = voice.lang; }
+      else u.lang = devanagari ? 'hi-IN' : 'en-IN';
+      u.rate = 0.96; u.pitch = 1.02;
+      if(i === chunks.length - 1) u.onend = u.onerror = function(){
+        speaking = false; document.body.dataset.state = 'idle';
+        if(resumeTimer){ clearInterval(resumeTimer); resumeTimer = null; }
+      };
+      speechSynthesis.speak(u);
+    });
+  }
+  window.speak = function(text){
+    if(!voiceOn || !text) return;
+    var line = sayable(text);
+    if(!line) return;
+    stopSpeaking();
+    if(window.__TTS){   // cloud voice configured hai to wahi, sabse natural
+      var fd = new FormData(); fd.append('text', line);
+      speaking = true; speakingSince = Date.now();
+      document.body.dataset.state = 'speaking';
+      fetch(url('/speak'), {method:'POST', body:fd})
+        .then(function(r){ if(!r.ok) throw new Error('tts'); return r.blob(); })
+        .then(function(blob){
+          cloudAudio = new Audio(URL.createObjectURL(blob));
+          cloudAudio.onended = cloudAudio.onerror = function(){
+            speaking = false; document.body.dataset.state = 'idle'; cloudAudio = null;
+          };
+          return cloudAudio.play();
+        })
+        .catch(function(){ if(window.speechSynthesis) browserSpeak(line); });
+      return;
+    }
+    if(window.speechSynthesis) browserSpeak(line);
+  };
+  // Bolna shuru karo ya Esc dabao to reply ruk jaaye.
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') stopSpeaking();
+  });
+  q('input').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') stopSpeaking();
+  });
 })();
+
+})();
+
+
+/* ================= AURA neural core =================
+   A living particle sphere — not rings. Points on a fibonacci sphere,
+   wired to neighbours, morphing with assistant state. */
+(function(){
+  var q=function(id){return document.getElementById(id)};
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var c=q('coreOrb'); if(!c) return;
+  var ctx=c.getContext('2d');
+  var mobile=matchMedia('(max-width:900px)').matches;
+  var N=mobile?240:460, pts=[], edges=[];
+  var GA=Math.PI*(3-Math.sqrt(5));
+  for(var i=0;i<N;i++){
+    var y=1-(i/(N-1))*2, r=Math.sqrt(Math.max(0,1-y*y)), th=GA*i;
+    pts.push({x:Math.cos(th)*r,y:y,z:Math.sin(th)*r,seed:Math.random()*6.283});
+  }
+  for(var a=0;a<N;a+=3){
+    var best=[];
+    for(var b=0;b<N;b++){ if(b===a) continue;
+      var dx=pts[a].x-pts[b].x,dy=pts[a].y-pts[b].y,dz=pts[a].z-pts[b].z;
+      best.push([dx*dx+dy*dy+dz*dz,b]);
+    }
+    best.sort(function(p,q2){return p[0]-q2[0]});
+    edges.push([a,best[0][1]]); edges.push([a,best[1][1]]);
+  }
+  var COLORS={idle:[139,124,255],listening:[95,242,200],thinking:[255,201,120],
+              working:[94,200,255],answered:[95,242,200],error:[255,110,90],speaking:[127,231,255]};
+  var cur=[139,124,255], t=0, rot=0, raf=0, W=0,H=0;
+  function size(){ var d=Math.min(devicePixelRatio||1,2), r=c.getBoundingClientRect();
+    W=r.width;H=r.height;c.width=W*d;c.height=H*d;ctx.setTransform(d,0,0,d,0,0); }
+  size(); addEventListener('resize',size);
+  function frame(){
+    raf=requestAnimationFrame(frame);
+    if(document.hidden) return;
+    if(!W) size();
+    var st=document.body.dataset.state||'idle';
+    var target=COLORS[st]||COLORS.idle;
+    for(var k=0;k<3;k++) cur[k]+=(target[k]-cur[k])*.05;
+    var en=window.__ENERGY||.18;
+    t+=reduce?0:.016;
+    rot+=reduce?0:(st==='thinking'?.012:st==='listening'?.006:.0026)*(1+en);
+    var breathe=1+Math.sin(t*1.4)*.035;
+    var expand=st==='listening'?1+en*.30:st==='speaking'?1+Math.sin(t*9)*.05:1;
+    var R=Math.min(W,H)*.40*breathe*expand, cx=W/2, cy=H/2;
+    var cosr=Math.cos(rot),sinr=Math.sin(rot), tilt=.42+Math.sin(t*.3)*.08;
+    var cost=Math.cos(tilt),sint=Math.sin(tilt);
+    var proj=new Array(N);
+    for(var i=0;i<N;i++){ var p=pts[i];
+      var swirl=st==='thinking'?Math.sin(p.y*4+t*3)*.16:0;
+      var x=p.x+swirl*p.z, z=p.z-swirl*p.x, y=p.y;
+      var x1=x*cosr-z*sinr, z1=x*sinr+z*cosr;
+      var y2=y*cost-z1*sint, z2=y*sint+z1*cost;
+      var ripple=st==='speaking'?Math.sin(Math.atan2(y2,x1)*6-t*10)*.045:0;
+      var rr=R*(1+ripple+Math.sin(t*2+p.seed)*.012*(1+en*2));
+      var persp=1/(1.9-z2*.55);
+      proj[i]={x:cx+x1*rr*persp*1.55,y:cy+y2*rr*persp*1.55,z:z2,s:persp};
+    }
+    ctx.clearRect(0,0,W,H);
+    ctx.globalCompositeOperation='lighter';
+    var col=cur.map(Math.round).join(',');
+    ctx.lineWidth=.7;
+    for(var e=0;e<edges.length;e++){
+      var A=proj[edges[e][0]],B=proj[edges[e][1]];
+      var depth=(A.z+B.z)/2, al=.05+Math.max(0,depth)*.30*(0.6+en);
+      ctx.strokeStyle='rgba('+col+','+al.toFixed(3)+')';
+      ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+    }
+    /* energy pulses travelling the weave */
+    if(!reduce) for(var pu=0;pu<26;pu++){
+      var ei=edges[(pu*37+Math.floor(t*22))%edges.length];
+      var A2=proj[ei[0]],B2=proj[ei[1]], k2=(t*1.4+pu*.37)%1;
+      ctx.fillStyle='rgba(255,255,255,'+(0.35+en*.5)+')';
+      ctx.beginPath();ctx.arc(A2.x+(B2.x-A2.x)*k2,A2.y+(B2.y-A2.y)*k2,1.5,0,6.283);ctx.fill();
+    }
+    for(var j=0;j<N;j++){ var P=proj[j];
+      var al2=.18+Math.max(0,P.z)*.75;
+      ctx.fillStyle='rgba('+col+','+Math.min(1,al2).toFixed(3)+')';
+      ctx.beginPath();ctx.arc(P.x,P.y,(1.0+P.s*2.1)*(0.85+en*.6),0,6.283);ctx.fill();
+    }
+    /* bright heart */
+    var hg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.42);
+    hg.addColorStop(0,'rgba(255,255,255,'+(.75+en*.25)+')');
+    hg.addColorStop(.35,'rgba('+col+',.35)');
+    hg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,R*.42,0,6.283);ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    if(reduce) cancelAnimationFrame(raf);
+  }
+  frame();
+
+  /* waveform ribbon under the orb */
+  var rb=q('ribbon');
+  if(rb){ var rctx=rb.getContext('2d'), rt=0;
+    (function ribbon(){
+      requestAnimationFrame(ribbon);
+      if(document.hidden) return;
+      var d=Math.min(devicePixelRatio||1,2), r=rb.getBoundingClientRect();
+      if(rb.width!==Math.round(r.width*d)){rb.width=r.width*d;rb.height=r.height*d;}
+      rctx.setTransform(d,0,0,d,0,0);
+      rt+=reduce?0:.05;
+      var en=window.__ENERGY||.18, w=r.width,h=r.height;
+      rctx.clearRect(0,0,w,h);
+      for(var layer=0;layer<3;layer++){
+        rctx.beginPath();
+        for(var i=0;i<=90;i++){ var u=i/90;
+          var amp=Math.sin(u*Math.PI)*h*.36*(0.25+en*1.5)*(1-layer*.24);
+          var y=h/2+Math.sin(u*9+rt*(1.6-layer*.4)+layer*1.7)*amp
+                 +Math.sin(u*23-rt*2.4)*amp*.28;
+          i?rctx.lineTo(u*w,y):rctx.moveTo(u*w,y);
+        }
+        rctx.strokeStyle=['rgba(95,242,200,.85)','rgba(139,124,255,.6)','rgba(94,200,255,.45)'][layer];
+        rctx.lineWidth=2-layer*.5;
+        rctx.shadowColor=rctx.strokeStyle; rctx.shadowBlur=9;
+        rctx.stroke(); rctx.shadowBlur=0;
+      }
+      if(reduce) return;
+    })();
+  }
+
+  /* parallax + spatial panel tilt + magnetic mic (desktop) */
+  if(!reduce && matchMedia('(pointer:fine)').matches){
+    addEventListener('pointermove',function(e){
+      var px=e.clientX/innerWidth-.5, py=e.clientY/innerHeight-.5;
+      document.documentElement.style.setProperty('--px',px.toFixed(3));
+      document.documentElement.style.setProperty('--py',py.toFixed(3));
+    },{passive:true});
+    document.querySelectorAll('.rail .card, header.card').forEach(function(card){
+      card.addEventListener('pointermove',function(e){
+        var r=card.getBoundingClientRect();
+        var rx=((e.clientY-r.top)/r.height-.5)*-3.2, ry=((e.clientX-r.left)/r.width-.5)*3.2;
+        card.style.transform='perspective(900px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg) translateZ(4px)';
+      });
+      card.addEventListener('pointerleave',function(){card.style.transform='';});
+    });
+    var mic=q('mic');
+    if(mic){
+      mic.addEventListener('pointermove',function(e){
+        var r=mic.getBoundingClientRect();
+        mic.style.transform='translate('+((e.clientX-r.left-r.width/2)*.22).toFixed(1)+'px,'
+          +((e.clientY-r.top-r.height/2)*.34).toFixed(1)+'px) scale(1.06)';
+      });
+      mic.addEventListener('pointerleave',function(){mic.style.transform='';});
+    }
+  }
+
+  /* suggestion chips */
+  document.querySelectorAll('#chips .chip').forEach(function(ch){
+    ch.addEventListener('click',function(){ var i=q('input'); i.value=ch.dataset.say; q('send').click(); });
+  });
+})();
+
 </script>

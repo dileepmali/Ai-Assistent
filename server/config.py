@@ -44,7 +44,7 @@ PAIR_CODE_TTL = int(os.getenv("ASSISTANT_PAIR_TTL", "600"))
 # How long to wait for a device to finish a skill before giving up.
 INVOKE_TIMEOUT = float(os.getenv("ASSISTANT_INVOKE_TIMEOUT", "60"))
 
-SERVER_NAME = os.getenv("ASSISTANT_NAME", "anantkaya-assistant")
+SERVER_NAME = os.getenv("ASSISTANT_NAME", "aura-assistant")
 
 
 # ---- OpenAI ----------------------------------------------------------
