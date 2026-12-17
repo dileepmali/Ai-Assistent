@@ -5423,9 +5423,18 @@ function fillVoiceMenu(){
   var voices = speechSynthesis.getVoices()
     .filter(function(v){ return /^(en|hi)/i.test(v.lang); })
     .sort(function(a, b){ return a.name.localeCompare(b.name); });
-  if(!voices.length) return;
+  if(!voices.length && !window.__LOCAL_VOICES) return;
   chosenVoice = pickVoice();
-  menu.innerHTML = voices.map(function(v){
+  var saved = null;
+  try { saved = localStorage.getItem(VOICE_CHOICE); } catch(e){}
+  // Local neural awaazein sabse upar -- yahi sabse saaf Hindi hai.
+  var local = (window.__LOCAL_VOICES || []).map(function(v){
+    var val = 'local:' + v.id;
+    return '<option value="' + esc(val) + '"'
+      + (saved === val || (!saved && v.id === 'hf_alpha') ? ' selected' : '')
+      + '>' + esc(v.label) + '</option>';
+  }).join('');
+  menu.innerHTML = local + voices.map(function(v){
     return '<option value="' + esc(v.name) + '"'
       + (chosenVoice && v.name === chosenVoice.name ? ' selected' : '') + '>'
       + esc(v.name.replace(/\s*\(.*\)/, '') + ' \u00b7 ' + v.lang) + '</option>';
@@ -5816,6 +5825,10 @@ function hudPoll(){
     q('hudState').textContent = 'online';
     q('hudGoogle').textContent = d.google ? 'connected' : 'not connected';
     q('hudCloud').textContent = d.cloud ? 'on' : 'off (local only)'; window.__TTS = !!d.tts;
+    window.__TTS_MODE = d.tts_mode || (d.tts ? 'cloud' : 'browser');
+    if(d.local_voices && d.local_voices.length && !window.__LOCAL_VOICES){
+      window.__LOCAL_VOICES = d.local_voices; fillVoiceMenu();
+    }
     q('hudSmart').textContent = (d.tiers && d.tiers.smart) || '—';
     if(d.budget > 0){
       q('hudUsage').textContent = d.tokens_today + ' / ' + d.budget + ' tokens';
@@ -6188,8 +6201,18 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
     var line = sayable(text);
     if(!line) return;
     stopSpeaking();
-    if(window.__TTS){   // cloud voice configured hai to wahi, sabse natural
+    var savedPick = '';
+    try { savedPick = localStorage.getItem(VOICE_CHOICE) || ''; } catch(e){}
+    // Owner ne browser ki koi awaaz khud chuni hai to wahi chalegi.
+    if(savedPick && savedPick.indexOf('local:') !== 0 && window.speechSynthesis){
+      browserSpeak(line); return;
+    }
+    if(window.__TTS){   // local neural / cloud awaaz -- sabse saaf
       var fd = new FormData(); fd.append('text', line);
+      try {
+        var pick = localStorage.getItem(VOICE_CHOICE) || '';
+        if(pick.indexOf('local:') === 0) fd.append('voice', pick.slice(6));
+      } catch(e){}
       speaking = true; speakingSince = Date.now();
       document.body.dataset.state = 'speaking';
       fetch(url('/speak'), {method:'POST', body:fd})

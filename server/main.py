@@ -32,7 +32,8 @@ from server import knowledge as knowledge_device
 from server.knowledge import Knowledge
 from server.memory import Facts, History
 from server.reminders import Reminders
-from server import android_setup, icon, ios_setup, models, owner, security, tls
+from server import (android_setup, icon, ios_setup, localtts, models, owner,
+                    security, tls)
 from server.voice import Ears
 from shared import protocol
 
@@ -1111,10 +1112,16 @@ async def unprompted(since: int = Query(default=0)):
 async def hud():
     """Real system readouts for the dashboard HUD panel. No fake numbers:
     Google/cloud state, model tiers, today's token usage vs budget."""
+    local_voice = localtts.installed()
     return {
         "google": google.available(),
         "cloud": cloud.available(),
-        "tts": bool(config.TTS_MODEL),
+        # tts: purana bool (dashboard compat); tts_mode asal haal hai --
+        # local neural awaaz sabse saaf, phir cloud, warna browser.
+        "tts": local_voice or bool(config.TTS_MODEL),
+        "tts_mode": ("local" if local_voice
+                     else "cloud" if config.TTS_MODEL else "browser"),
+        "local_voices": localtts.status()["voices"] if local_voice else [],
         "tiers": models.tiers(),
         "tokens_today": cloud.gpt.usage.tokens_on(),
         "budget": models.daily_token_budget(),
@@ -1273,14 +1280,22 @@ async def scribe_status():
 
 
 @app.post("/speak", dependencies=[Depends(require_owner)])
-async def speak_aloud(text: str = Form(...)):
-    """A real voice for the lines worth one. The browser handles the rest."""
-    _needs_cloud()
-    try:
-        audio = await cloud.gpt.speak(text)
-    except Unavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return Response(content=audio, media_type="audio/mpeg")
+async def speak_aloud(text: str = Form(...), voice: str = Form("")):
+    """Saaf awaaz, teen darje: local neural (Kokoro, muft/offline) pehle,
+    phir cloud (ASSISTANT_TTS), warna 503 -- dashboard browser ki awaaz
+    par gir jaata hai. Kabhi khamoshi nahi."""
+    audio = await asyncio.to_thread(localtts.synthesize, text, voice)
+    if audio:
+        return Response(content=audio, media_type="audio/wav")
+    if config.TTS_MODEL and cloud.available():
+        try:
+            audio = await cloud.gpt.speak(text)
+        except Unavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return Response(content=audio, media_type="audio/mpeg")
+    raise HTTPException(status_code=503, detail=(
+        "Local awaaz installed nahi hai -- ./run.sh voice-setup chalao, "
+        "tab tak browser ki awaaz chalegi."))
 
 
 @app.get("/icon.png")

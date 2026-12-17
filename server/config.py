@@ -107,6 +107,11 @@ EMBED_MODEL = os.getenv("ASSISTANT_EMBED", "text-embedding-3-small")
 # local voice carries on. See README "Awaaz" for the migration note.
 TTS_MODEL = os.getenv("ASSISTANT_TTS", "").strip()
 TTS_VOICE = os.getenv("ASSISTANT_TTS_VOICE", "nova")
+# Local neural voice (Kokoro, see server/localtts.py): clear Hindi,
+# offline, free. Installed by `./run.sh voice-setup`; when present it is
+# preferred over cloud and browser voices. hf_alpha/hf_beta female,
+# hm_omega/hm_psi male.
+LOCAL_TTS_VOICE = os.getenv("ASSISTANT_LOCAL_VOICE", "hf_alpha").strip()
 
 # A long autonomous run is the one place a runaway loop costs real money, so
 # it is bounded in steps rather than trusted to stop on its own.

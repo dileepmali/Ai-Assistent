@@ -60,6 +60,10 @@ case "${1:-}" in
   google-connect)    exec "$PY" -m server.google connect ;;
   google-status)     exec "$PY" -m server.google status ;;
   google-disconnect) exec "$PY" -m server.google disconnect ;;
+  voice-setup)
+          echo "Local saaf awaaz (Kokoro Hindi) setup ho rahi hai -- ek baar, ~200 MB, phir offline aur muft."
+          "$VENV/bin/pip" install -q -r requirements-voice.txt
+          exec "$PY" -m server.localtts ;;
   audit)    exec "$PY" -m server.security audit "${2:-30}" ;;
   security-check) exec "$PY" -m server.security check ;;
   https)  "$PY" -c "
@@ -79,6 +83,7 @@ print('Ab server restart karo. Phone pe pehli baar warning aayegi -- Advanced > 
             && "$PY" tests/test_models.py \
             && "$PY" tests/test_google.py \
             && "$PY" tests/test_security.py \
+            && "$PY" tests/test_localtts.py \
             && { command -v node >/dev/null && node tests/test_mic_pick.mjs && node tests/test_voice_session.mjs || \
                  echo "node nahi mila -- mic picker test skip"; } \
             && "$PY" test_integration.py \
@@ -99,5 +104,5 @@ except Exception as exc:
     print("server se jawab nahi mila: %s" % exc)
     sys.exit(1)
 ' "$@" ;;
-  *)      echo "usage: ./run.sh {server|mac|pair <code>|say <text>|key <sk-...>|nokey|google-connect|google-status|google-disconnect|audit|security-check|test|devices|revoke <id>|https|nohttps}"; exit 1 ;;
+  *)      echo "usage: ./run.sh {server|mac|pair <code>|say <text>|key <sk-...>|nokey|google-connect|google-status|google-disconnect|voice-setup|audit|security-check|test|devices|revoke <id>|https|nohttps}"; exit 1 ;;
 esac
