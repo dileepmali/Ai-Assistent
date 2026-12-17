@@ -32,7 +32,7 @@ from server import knowledge as knowledge_device
 from server.knowledge import Knowledge
 from server.memory import Facts, History
 from server.reminders import Reminders
-from server import android_setup, icon, ios_setup, owner, security, tls
+from server import android_setup, icon, ios_setup, models, owner, security, tls
 from server.voice import Ears
 from shared import protocol
 
@@ -1087,6 +1087,20 @@ async def unprompted(since: int = Query(default=0)):
     """Anything the assistant has said on its own since the given alert id."""
     fresh = [a for a in alerts if a["id"] > since]
     return {"alerts": fresh, "last": alerts[-1]["id"] if alerts else since}
+
+
+@app.get("/hud", dependencies=[Depends(require_owner)])
+async def hud():
+    """Real system readouts for the dashboard HUD panel. No fake numbers:
+    Google/cloud state, model tiers, today's token usage vs budget."""
+    return {
+        "google": google.available(),
+        "cloud": cloud.available(),
+        "tts": bool(config.TTS_MODEL),
+        "tiers": models.tiers(),
+        "tokens_today": cloud.gpt.usage.tokens_on(),
+        "budget": models.daily_token_budget(),
+    }
 
 
 @app.get("/stats", dependencies=[Depends(require_owner)])

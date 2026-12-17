@@ -406,9 +406,19 @@ data/       device tokens, owner key, life index, meeting notes (git mein nahi)
 
 ## Awaaz se baat karo
 
-Chat page pe **🎙 button** hai — dabao, bolo, phir dabao. Transcription isi Mac
-pe hoti hai (Whisper), koi audio bahar nahi jaata. Header mein **"awaaz"**
-checkbox on karo to jawab bol ke bhi sunayega.
+Chat page pe **🎙 button** hai — dabao aur bolo. Browser mein voice
+recognition mile (Chrome/Edge/Safari) to bolte hue **live text** dikhega aur
+baat khatm hote hi khud bhej dega (Hindi+English mix, `hi-IN`). Na mile to
+recording isi Mac pe Whisper se transcribe hoti hai, koi audio bahar nahi
+jaata — chup hote hi khud bhej deta hai. Header mein **"awaaz"** on karo to
+jawab bol ke bhi sunayega; beech mein rokna ho to mic dabao ya Esc.
+
+**Sabse achhi awaaz ke liye:** Mac pe System Settings → Accessibility →
+Spoken Content → System Voice → Manage Voices mein **Hindi (Lekha, Enhanced)**
+download karo; iPhone pe Settings → Accessibility → Spoken Content → Voices →
+Hindi. Chrome mein Google ki Hindi awaaz apne aap mil jaati hai. Dashboard
+khud sabse natural Hindi/Indian awaaz chun leta hai; header ke awaaz menu se
+badal bhi sakte ho.
 
 Pehli baar Whisper model download hoga (~500MB). Uske baad har command ~4 second.
 
