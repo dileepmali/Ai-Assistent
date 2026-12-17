@@ -25,7 +25,7 @@ from server.auth import Registry
 from server.brain import Brain
 from server.cloud import Cloud
 from server.google import GoogleConnectors
-from server import feed
+from server import fastpath, feed
 from server.gpt import Unavailable
 from server.hub import Device, Hub
 from server import knowledge as knowledge_device
@@ -67,6 +67,7 @@ async def lifespan(_: FastAPI):
     # In the background: the owner should not wait on it, but neither should
     # their first spoken sentence.
     listening = asyncio.create_task(ears.warm())
+    warming = asyncio.create_task(brain.warm())
     fixed = security.enforce_permissions()
     if fixed:
         log.warning("secret permissions theek ki gayi: %s", ", ".join(fixed))
@@ -97,6 +98,7 @@ async def lifespan(_: FastAPI):
              scheme, owner.lan_ip(), config.PORT, OWNER_KEY)
     log.info("=" * 58)
     yield
+    warming.cancel()
     listening.cancel()
     clock.cancel()
     watching.cancel()
@@ -800,6 +802,22 @@ async def _handle(raw: str) -> dict:
             _remember("assistant", question)
             return {"reply": question}
         return _stage_reply(last_message, body)
+
+    # Unambiguous commands never wait for the model. "Battery kitni hai"
+    # used to cost two Ollama round-trips -- on a cold model that is the
+    # "AI ne jawab dene mein bahut der laga di" the owner kept hitting.
+    fast = fastpath.match(text, hub.catalog())
+    if fast is not None:
+        _remember("user", text)
+        if not fast["skill"]:
+            _remember("assistant", fast["reply"])
+            return {"reply": fast["reply"], "ok": True, "fast": True}
+        device, skill, problem = _locate(fast)
+        if skill is not None and not skill.get("dangerous"):
+            log.info("fast path %r -> %s on %s", text[:48],
+                     fast["skill"], fast["device_id"])
+            return await _run(fast["device_id"], fast["skill"],
+                              fast["args"], "")
 
     # Sort the question from the command before planning either of them. The
     # planner is good at picking a skill and bad at noticing that none of them

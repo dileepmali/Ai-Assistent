@@ -70,7 +70,7 @@ print('Ab server restart karo. Phone pe pehli baar warning aayegi -- Advanced > 
 " ;;
   nohttps) rm -f data/server.crt data/server.key && echo "TLS hata diya. Server restart karo." ;;
   mac)    exec "$PY" agents/mac/agent.py ;;
-  test)   "$PY" tests/test_brain.py && "$PY" tests/test_memory.py \
+  test)   "$PY" tests/test_fastpath.py && "$PY" tests/test_brain.py && "$PY" tests/test_memory.py \
             && "$PY" tests/test_reminders.py \
             && "$PY" tests/test_battery_watch.py \
             && "$PY" tests/test_screen.py \
@@ -79,7 +79,7 @@ print('Ab server restart karo. Phone pe pehli baar warning aayegi -- Advanced > 
             && "$PY" tests/test_models.py \
             && "$PY" tests/test_google.py \
             && "$PY" tests/test_security.py \
-            && { command -v node >/dev/null && node tests/test_mic_pick.mjs || \
+            && { command -v node >/dev/null && node tests/test_mic_pick.mjs && node tests/test_voice_session.mjs || \
                  echo "node nahi mila -- mic picker test skip"; } \
             && "$PY" test_integration.py \
             && exec "$PY" tests/test_android.py ;;

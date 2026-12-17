@@ -1220,6 +1220,11 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
   box-shadow:0 20px 50px -18px rgba(0,0,0,.9),0 0 36px rgba(53,200,255,.4);transition:.35s}
 #liveTranscript.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #liveTranscript .interim{opacity:.55}
+#voiceDebug{position:fixed;left:50%;bottom:5.2vw;transform:translateX(-50%);z-index:41;
+  max-width:min(92vw,900px);padding:.45vw 1vw;border-radius:999px;pointer-events:none;
+  background:rgba(4,10,24,.82);border:1px solid rgba(95,242,200,.45);color:#BFF5E2;
+  font-size:.82vw;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#voiceDebug.err{border-color:rgba(255,110,90,.7);color:#FFD9D2}
 @media (max-width:900px){
   #app{grid-template-columns:1fr;overflow-y:auto}
   .rail.left,.rail.right{transform:none}
@@ -1231,7 +1236,8 @@ footer .btn:hover{transform:translateY(-2px) scale(1.04)}
   footer #input{flex:1 1 55%;min-width:0;padding:13px 16px;font-size:15px}
   footer .btn{padding:12px 14px;font-size:13px}
   #mic{width:52px;height:52px}
-  #liveTranscript{bottom:110px;font-size:16px;max-width:92vw}
+  #liveTranscript{bottom:150px;font-size:16px;max-width:92vw}
+  #voiceDebug{bottom:104px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){
   #room,body::before,.crest,.chip,.ttl::before,#mic.rec{animation:none!important}
@@ -4929,24 +4935,95 @@ q('cNo').onclick  = function(){ closeConfirm(); send('na'); };
 function url(path){ return path + (KEY ? (path.indexOf('?')>-1?'&':'?') + 'key=' + encodeURIComponent(KEY) : ''); }
 
 var SCAN_WORDS = /(scan|anomal|diagnos|health check|system check|kuch gadbad|sab theek|problem hai|kya dikkat)/i;
+function voiceDebug(msg, isErr){
+  var el = document.getElementById('voiceDebug');
+  if(!el){
+    el = document.createElement('div'); el.id = 'voiceDebug';
+    el.setAttribute('aria-live','polite'); document.body.appendChild(el);
+  }
+  el.textContent = 'voice: ' + msg;
+  el.classList.toggle('err', !!isErr);
+  window.__VOICE_DEBUG = msg;
+}
+window.voiceDebug = voiceDebug;
+var sendInFlight = null;   // {text, at} -- double-send / retry guard
+function clearComposer(){
+  q('input').value = '';
+  var live = document.getElementById('liveTranscript');
+  if(live){ live.innerHTML = ''; live.classList.remove('show'); }
+}
+window.__clearComposer = clearComposer;
 function send(text){
+  text = String(text || '').trim();
   if(!text) return;
+  // Purana text input me atka rehta tha: bhejte hi saaf karo, har raaste par.
+  clearComposer();
   if(SCAN_WORDS.test(text)){ openScan(); runScan(); return; }
+  var nowMs = Date.now();
+  if(sendInFlight && sendInFlight.text === text && nowMs - sendInFlight.at < 120000){
+    voiceDebug('yeh pehle se bheja hua hai, jawab ka wait karo');
+    return;
+  }
+  sendInFlight = {text:text, at:nowMs};
   setState('thinking');
-  if(!LIVE){ return demoAnswer(text); }
-  fetch(url('/say'), {method:'POST', headers:{'Content-Type':'application/json'},
-                      body: JSON.stringify({text:text})})
-    .then(function(r){ return r.json(); })
+  voiceDebug('sending… "' + text.slice(0,60) + '"');
+  if(!LIVE){ sendInFlight = null; return demoAnswer(text); }
+  /* Ek hi attempt, lamba timeout. Pehle 90s par abort + retry hota tha:
+     server pehla request ab bhi process kar raha hota tha, retry doosra
+     bhej deta tha -- timeline me wahi baat do-do baar, aur model par
+     do guna load, isliye jawab aur der se. Cold model load ke liye
+     180s tak wait karo, beech me progress dikhao. */
+  var startedAt = Date.now();
+  var progress = setInterval(function(){
+    var secs = Math.round((Date.now() - startedAt) / 1000);
+    voiceDebug('thinking… ' + secs + 's' +
+      (secs > 12 ? ' (model load ho raha hoga, pehli baar der lagti hai)' : ''));
+  }, 5000);
+  var attempt = function(){
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var killer = ctl ? setTimeout(function(){ ctl.abort(); }, 180000) : null;
+    return fetch(url('/say'), {method:'POST', headers:{'Content-Type':'application/json'},
+                        body: JSON.stringify({text:text}),
+                        signal: ctl ? ctl.signal : undefined})
+      .then(function(r){
+        if(killer) clearTimeout(killer);
+        if(!r.ok) throw new Error('server ' + r.status);
+        return r.json();
+      })
+      .catch(function(err){
+        if(killer) clearTimeout(killer);
+        throw err;
+      });
+  };
+  voiceDebug('thinking… reply ka wait');
+  attempt()
     .then(function(res){
+      clearInterval(progress); sendInFlight = null;
+      if(!res || !String(res.reply || '').trim()){
+        res = {reply:'Reply khaali aaya. Ollama/model chal raha hai ya nahi check karo, phir dobara bolo.', ok:false};
+      }
+      voiceDebug(res.ok === false ? 'error: ' + String(res.reply).slice(0,70) : 'speaking…', res.ok === false);
       showAnswer(res);
       if(/haan ya na|confirm|chalaun|karun\?/i.test(res.reply||'')) askConfirm(res.reply);
     })
-    .catch(function(){ showAnswer({reply:'Server se baat nahi ho payi.', ok:false}); });
+    .catch(function(err){
+      clearInterval(progress); sendInFlight = null;
+      var msg = 'Server se reply nahi aaya (' + (err && err.message || 'network') +
+                '). Server aur Ollama chal raha hai ya nahi check karo.';
+      voiceDebug('error: ' + msg, true);
+      showAnswer({reply:msg, ok:false});
+    });
 }
 
-q('send').onclick = function(){ var v=q('input').value.trim(); q('input').value=''; send(v); };
+q('send').onclick = function(){
+  if(window.__finishVoiceSession && window.__finishVoiceSession()) return;
+  var v=q('input').value.trim(); q('input').value=''; send(v);
+};
 q('input').addEventListener('keydown', function(e){
-  if(e.key==='Enter'){ var v=this.value.trim(); this.value=''; send(v); }
+  if(e.key==='Enter'){
+    if(window.__finishVoiceSession && window.__finishVoiceSession()) return;
+    var v=this.value.trim(); this.value=''; send(v);
+  }
 });
 
 /* ---- live spectrum off the real microphone ---- */
@@ -5077,8 +5154,8 @@ q('mic').onclick = function(){
    one sentence ends, the way a person listening to the room would. Every clip
    goes to Whisper on this machine and nowhere else. */
 
-var SILENCE_MS = 900;      // pause that ends a sentence
-var MAX_CLIP_MS = 14000;   // nobody issues an instruction longer than this
+var SILENCE_MS = 2600;      // pause that ends a sentence
+var MAX_CLIP_MS = 30000;   // nobody issues an instruction longer than this
 var IDLE_CUT_MS = 7000;    // recycle the recorder so silence stops piling up
 
 var hfStream = null, hfRec = null, hfChunks = [], hfTimer = null;
@@ -5415,7 +5492,7 @@ if(window.speechSynthesis){
   // Chrome reports an empty list until it has loaded them, so the choice is
   // made again once the real list arrives.
   speechSynthesis.onvoiceschanged = fillVoiceMenu;
-  try { voiceOn = localStorage.getItem(VOICE_ON) === '1'; } catch(e){}
+  try { voiceOn = localStorage.getItem(VOICE_ON) !== '0'; } catch(e){ voiceOn = true; }
   setVoice(voiceOn);
   q('voiceChip').addEventListener('click', function(e){
     if(e.target && e.target.id === 'voicePick') return;   // the picker, not the toggle
@@ -5789,57 +5866,166 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
   }
   window.__showLive = showLive;
 
-  var recog = null, recogOn = false, finalText = '', sentFinal = false;
-  function recogStop(sendIt){
-    if(recog){ try{ sendIt ? recog.stop() : recog.abort(); }catch(e){} }
+  /* Robust slow-speech session.
+     Chrome/Safari end recognition after a pause even with continuous=true.
+     The old code treated onend as "done" and threw away interim text, so a
+     slow speaker (pauses between words) lost the sentence and got no reply.
+     Now: finals accumulate across restarts, interim is kept, recognition
+     restarts while the session is active, and we only send after the user
+     taps stop OR ~4.5s of silence AFTER last heard speech. */
+  var SILENCE_SEND_MS = 4500, NO_SPEECH_GIVEUP_MS = 20000;
+  /* Recognition restarts re-hear the tail of what was just said, and a
+     final often repeats the interim that preceded it. Naively joining
+     gave "battery kitni hai ... battery kitni hai" duplicated text that
+     then sat in the input box. mergeWords joins on the longest
+     suffix/prefix overlap and drops exact repeats. */
+  function mergeWords(base, add){
+    var a = String(base || '').trim(), b = String(add || '').trim();
+    if(!a) return b;
+    if(!b) return a;
+    var aw = a.split(/\s+/), bw = b.split(/\s+/);
+    if(bw.length >= 2 && a === b) return a;
+    var max = Math.min(aw.length, bw.length);
+    for(var k = max; k >= 1; k--){
+      if(aw.slice(-k).join(' ') === bw.slice(0, k).join(' '))
+        return aw.concat(bw.slice(k)).join(' ');
+    }
+    // Whole addition already inside what we have (re-heard phrase).
+    if(bw.length >= 3 && (' ' + a + ' ').indexOf(' ' + b + ' ') > -1) return a;
+    return a + ' ' + b;
   }
-  function startRecog(){
-    stopSpeaking();
-    finalText = ''; sentFinal = false;
+  window.__mergeWords = mergeWords;
+  function makeVoiceSession(){
+    return {
+      finals: [], interim: '', lastSpeechAt: 0, startedAt: null, sent: false,
+      addResult: function(transcript, isFinal, now){
+        var t = String(transcript || '').trim();
+        if(!t) return;
+        this.lastSpeechAt = now;
+        if(isFinal){
+          var joined = this.finals.join(' ');
+          var merged = mergeWords(joined, t);
+          this.finals = merged ? [merged] : [];
+          this.interim = '';
+        }
+        else this.interim = t;
+      },
+      text: function(){
+        return mergeWords(this.finals.join(' '), this.interim)
+          .replace(/\s+/g,' ').trim();
+      },
+      shouldSend: function(now){
+        return !this.sent && !!this.text() && this.lastSpeechAt &&
+               (now - this.lastSpeechAt >= SILENCE_SEND_MS);
+      },
+      gaveUp: function(now){
+        return !this.text() && this.startedAt != null && (now - this.startedAt >= NO_SPEECH_GIVEUP_MS);
+      }
+    };
+  }
+  window.__VoiceSession = makeVoiceSession;   // unit-testable in headless check
+
+  var recog = null, recogOn = false, session = null, sessionActive = false;
+  var silenceWatch = null, restartCount = 0;
+  function sessionUI(){
+    if(!session) return;
+    var heard = session.text();
+    showLive(session.text(), '');
+    q('input').value = heard;
+    voiceDebug(heard ? ('heard: "' + heard.slice(0,70) + '"') : 'listening… bolo, slow bhi chalega');
+  }
+  function finishSession(reason){
+    if(!sessionActive) return;
+    sessionActive = false;
+    if(silenceWatch){ clearInterval(silenceWatch); silenceWatch = null; }
+    var text = session ? session.text() : '';
+    if(recog){ try{ recog.abort(); }catch(e){} recog = null; }
+    recogOn = false;
+    q('mic').classList.remove('rec'); q('mic').textContent = 'mic';
+    showLive('', '');
+    if(text && session && !session.sent){
+      session.sent = true;
+      q('input').value = '';
+      voiceDebug('sending… (' + reason + ')');
+      send(text);
+    } else if(!text){
+      voiceDebug('error: kuch sunai nahi diya — mic dabaa ke bolo', true);
+      toast('mic', 'Kuch sunai nahi diya — mic ke paas bol ke phir try karo.');
+      setState('idle');
+    }
+    session = null;
+  }
+  function launchRecog(){
     recog = new SR();
-    recog.lang = 'hi-IN';            // Hindi + English mix ke liye best
-    recog.interimResults = true;     // bolte hue live text
-    recog.continuous = true;         // lambi baat beech me na kate
+    recog.lang = 'hi-IN';
+    recog.interimResults = true;
+    recog.continuous = true;
     recog.maxAlternatives = 1;
     recog.onstart = function(){
       recogOn = true; setState('listening');
       q('mic').classList.add('rec'); q('mic').textContent = 'stop';
-      showLive('', 'sun raha hoon… bolo');
+      sessionUI();
     };
     recog.onresult = function(e){
-      var interim = '';
       for(var i = e.resultIndex; i < e.results.length; i++){
         var r = e.results[i];
-        if(r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
+        session.addResult(r[0].transcript, r.isFinal, Date.now());
       }
       window.__ENERGY = 0.85;
-      showLive(finalText.trim(), interim.trim());
-      q('input').value = (finalText + interim).trim();
+      sessionUI();
     };
     recog.onerror = function(e){
+      if(e.error === 'no-speech' || e.error === 'aborted'){
+        voiceDebug('listening… (pause mila, phir bhi sun raha hoon)');
+        return;   // onend will restart us; slow speech is not an error
+      }
+      if(e.error === 'network' || e.error === 'service-not-allowed'){
+        if(session && session.text()){ finishSession('network, jo suna wahi bheja'); return; }
+        sessionActive = false;
+        if(silenceWatch){ clearInterval(silenceWatch); silenceWatch = null; }
+        voiceDebug('browser voice fail — server tareeke se sun raha hoon');
+        startRecorder(); return;
+      }
       var msgs = {
         'not-allowed': 'Mic ki ijazat nahi mili. Browser settings mein mic allow karo.',
-        'service-not-allowed': 'Mic ki ijazat nahi mili. Browser settings mein mic allow karo.',
-        'no-speech': 'Kuch sunai nahi diya — mic ke paas bol ke phir try karo.',
-        'audio-capture': 'Mic mila hi nahi. Mic juda hai ya nahi, check karo.',
-        'network': 'Voice service tak baat nahi pahunchi — server wale tareeke se try karta hoon.'
+        'audio-capture': 'Mic mila hi nahi. Mic juda hai ya nahi, check karo.'
       };
-      if(e.error === 'network' || e.error === 'service-not-allowed'){
-        recogOn = false; startRecorder(); return;   // server fallback
-      }
-      if(e.error !== 'aborted') toast('mic', msgs[e.error] || ('Voice error: ' + e.error));
+      voiceDebug('error: ' + (msgs[e.error] || e.error), true);
+      toast('mic', msgs[e.error] || ('Voice error: ' + e.error));
+      finishSession('error');
     };
     recog.onend = function(){
       recogOn = false;
-      q('mic').classList.remove('rec'); q('mic').textContent = 'mic';
-      var text = finalText.trim();
-      showLive('', '');
-      if(text && !sentFinal){ sentFinal = true; q('input').value = ''; send(text); }
-      else if(!text) setState('idle');
+      if(!sessionActive) return;
+      // Pause pe browser band kar deta hai — session zinda rakho, restart karo.
+      restartCount++;
+      voiceDebug(session && session.text()
+        ? 'heard: "' + session.text().slice(0,60) + '" — aur bolo ya ruk jao, bhej dunga'
+        : 'listening… bolo, slow bhi chalega');
+      setTimeout(function(){
+        if(!sessionActive) return;
+        try{ launchRecog(); recog.start(); }
+        catch(e){ /* already started / transient — silence watch will finish */ }
+      }, 250);
     };
-    try{ recog.start(); }
-    catch(e){ startRecorder(); }
+    recog.start();
+  }
+  function startRecog(){
+    stopSpeaking();
+    clearComposer();   // purani baat naye session me nahi ghusegi
+    session = makeVoiceSession();
+    session.startedAt = Date.now();
+    sessionActive = true; restartCount = 0;
+    voiceDebug('listening… bolo, slow bhi chalega');
+    if(silenceWatch) clearInterval(silenceWatch);
+    silenceWatch = setInterval(function(){
+      if(!sessionActive || !session) return;
+      var now = Date.now();
+      if(session.shouldSend(now)) finishSession('chup hue, bhej diya');
+      else if(session.gaveUp(now)) finishSession('20s kuch nahi suna');
+    }, 400);
+    try{ launchRecog(); }
+    catch(e){ sessionActive = false; startRecorder(); }
   }
 
   /* ---- server fallback recorder (sahi mime, auto-stop, timeout) ---- */
@@ -5870,9 +6056,11 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
         showLive('', '');
         var blob = new Blob(chunks, {type: mime || 'audio/webm'});
         if(blob.size < 1200){
+          voiceDebug('error: awaz bahut chhoti thi', true);
           toast('mic', 'Awaz bahut chhoti thi — mic dabaa ke bolo, phir stop karo.');
           setState('idle'); return;
         }
+        voiceDebug('sending… awaz server ko gayi, thinking…');
         var fd = new FormData();
         fd.append('audio', blob, 'clip.' + ext);
         setState('thinking');
@@ -5881,7 +6069,9 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
         fetch(url('/listen'), {method:'POST', body:fd, signal: ctl ? ctl.signal : undefined})
           .then(function(r){ if(killer) clearTimeout(killer); return r.json(); })
           .then(function(res){
-            if(res.ignored){ setState('idle'); return; }
+            if(res.ignored){ voiceDebug('error: server ko kuch samajh nahi aaya, dobara bolo', true); setState('idle'); return; }
+            if(!res.reply) res.reply = 'Reply khaali aaya. Dobara bolo.';
+            voiceDebug('heard: "' + String(res.heard||'').slice(0,60) + '" — speaking…');
             showAnswer(res);
           })
           .catch(function(){
@@ -5890,15 +6080,15 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
       };
       rec.start(250); setState('listening');
       q('mic').classList.add('rec'); q('mic').textContent = 'stop';
-      showLive('', 'sun raha hoon… bolo, chup hote hi bhej dunga');
-      recTimer = setTimeout(function(){ if(rec && rec.state !== 'inactive') rec.stop(); }, 30000);
+      showLive('', 'sun raha hoon… bolo, slow bhi chalega'); voiceDebug('listening… (server) bolo, slow bhi chalega');
+      recTimer = setTimeout(function(){ if(rec && rec.state !== 'inactive') rec.stop(); }, 60000);
       // Silence auto-stop: bolna band, 1.4s baad khud bhej do.
       silenceTimer = setInterval(function(){
         var lvl = (typeof micLevel === 'function') ? micLevel() : 0;
         if(lvl > 0.02){ heardSpeech = true; silenceTimer._quietSince = 0; }
         else if(heardSpeech){
           if(!silenceTimer._quietSince) silenceTimer._quietSince = Date.now();
-          else if(Date.now() - silenceTimer._quietSince > 1400 && Date.now() - started > 1200){
+          else if(Date.now() - silenceTimer._quietSince > 4000 && Date.now() - started > 1200){
             if(rec && rec.state !== 'inactive') rec.stop();
           }
         }
@@ -5912,9 +6102,14 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
     });
   }
 
+  window.__finishVoiceSession = function(){
+    if(!sessionActive) return false;
+    finishSession('send dabaa');
+    return true;
+  };
   q('mic').onclick = function(){
     if(!LIVE){ demoMic(); return; }
-    if(recogOn){ recogStop(true); return; }
+    if(sessionActive){ finishSession('stop dabaa'); return; }
     if(rec && rec.state !== 'inactive'){ rec.stop(); return; }
     if(SR) startRecog(); else startRecorder();
   };
@@ -5988,7 +6183,8 @@ setTimeout(function(){ if(!document.getElementById('gate').classList.contains('o
     });
   }
   window.speak = function(text){
-    if(!voiceOn || !text) return;
+    if(!text) return;
+    if(!voiceOn){ voiceDebug('reply aaya, par awaaz off hai — awaaz chip on karo'); return; }
     var line = sayable(text);
     if(!line) return;
     stopSpeaking();
