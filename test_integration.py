@@ -118,7 +118,7 @@ async def run() -> None:
         for plan, expect in CASES:
             plan = {**plan, "device_id": "test-mac"}
             main.brain.plan = lambda *a, _p=plan, **k: asyncio.sleep(0, result=_p)
-            main.pending_confirm = None
+            main.pending_confirm = None; main.gate.clear()
             reply = (await c.post(f"{BASE}/say", json={"text": "x"},
                                   headers=HEADERS)).json()["reply"]
             check(f"skill '{plan['skill']}'", expect in reply,
@@ -336,7 +336,7 @@ async def run() -> None:
         # ---- the surfaces a phone uses --------------------------------
         main.brain.plan = lambda *a, **k: asyncio.sleep(0, result={
             "reply": "ok", "skill": "battery", "device_id": "test-mac", "args": {}})
-        main.pending_confirm = None
+        main.pending_confirm = None; main.gate.clear()
 
         # Shortcuts posts a form field and reads the body as plain text.
         spoken = await c.post(f"{BASE}/ask", data={"q": "battery"},

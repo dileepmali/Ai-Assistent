@@ -19,6 +19,7 @@ import re
 import httpx
 
 from . import config
+from .google import _SKILLS as GOOGLE_SKILLS
 from shared import protocol
 
 log = logging.getLogger("knowledge")
@@ -202,7 +203,8 @@ _CLOUD_SKILLS = {spec["name"] for spec in GPT_SPECS}
 class Knowledge:
     """Runs the server's own skills and speaks the hub's protocol back."""
 
-    def __init__(self, hub, brain, facts, reminders, recent=None, cloud=None):
+    def __init__(self, hub, brain, facts, reminders, recent=None, cloud=None,
+                 google=None):
         self.hub = hub
         self.brain = brain
         self.facts = facts
@@ -214,11 +216,17 @@ class Knowledge:
         # untouched when there is no key: `cloud` is simply None and the eight
         # skills that depend on it never reach the catalog.
         self.cloud = cloud
+        # Same absent-until-connected property as the cloud half: no Google
+        # token, no email/calendar skills in the catalog, local assistant
+        # untouched.
+        self.google = google
 
     def specs(self) -> list[dict]:
         base = list(SPECS)
         if self.cloud is not None and self.cloud.available():
             base += GPT_SPECS
+        if self.google is not None:
+            base += self.google.specs()
         return base
 
     # ---- the skill -----------------------------------------------------
@@ -291,6 +299,8 @@ class Knowledge:
 
     async def run(self, skill: str, args: dict,
                   history: list[dict] | None = None) -> str:
+        if self.google is not None and skill in GOOGLE_SKILLS:
+            return await self.google.run(skill, args)
         if skill in _CLOUD_SKILLS:
             if self.cloud is None or not self.cloud.available():
                 raise ValueError(

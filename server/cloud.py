@@ -46,8 +46,18 @@ class Cloud:
             return ("OpenAI key nahi mili -- mission, screen control, office, "
                     "life search, skill forge aur meeting notes band hain "
                     "(baaki sab chalega)")
-        return (f"OpenAI on: {config.GPT_MODEL} (chhote kaam {config.GPT_SMALL}), "
-                f"life index {self.lifesearch.size()} chunks")
+        banner = (f"OpenAI on: smart={self.gpt.model_for('smart')} "
+                  f"fast={self.gpt.model_for('fast')} "
+                  f"small={self.gpt.model_for('small')}, "
+                  f"life index {self.lifesearch.size()} chunks. "
+                  f"{self.gpt.usage_summary()}")
+        if config.TTS_MODEL == "tts-1":
+            # A configured model with a shutdown date should say so at
+            # startup, not fail one morning without explanation.
+            banner += (" Chetaavni: ASSISTANT_TTS=tts-1 2027-01-06 ko "
+                       "band ho jayega -- browser ki muft awaaz default "
+                       "hai, README mein migration note hai.")
+        return banner
 
     async def close(self) -> None:
         await self.gpt.close()
