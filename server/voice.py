@@ -155,12 +155,18 @@ class Ears:
             condition_on_previous_text=False,
             # Without padding the detector trims the first consonant off, and
             # "play karo" arrives as "ay karo".
-            vad_parameters={"min_silence_duration_ms": 400, "speech_pad_ms": 320},
+            vad_parameters={"min_silence_duration_ms": 1400, "speech_pad_ms": 500},
         )
         pieces = list(segments)
         text = " ".join(segment.text.strip() for segment in pieces).strip()
-        quiet = (max(getattr(s, "no_speech_prob", 0.0) for s in pieces)
-                 if pieces else 1.0)
+        # Duration-weighted, not max: a slow speaker's clip has quiet
+        # segments between words, and one high no-speech segment used to
+        # drop the whole sentence even when the words were clear.
+        total = sum(max(getattr(s, "end", 0) - getattr(s, "start", 0), 0.01)
+                    for s in pieces)
+        quiet = (sum(getattr(s, "no_speech_prob", 0.0) *
+                     max(getattr(s, "end", 0) - getattr(s, "start", 0), 0.01)
+                     for s in pieces) / total) if pieces and total else 1.0
         log.info("heard (%s, silence %.0f%%): %r", info.language, quiet * 100, text)
 
         if not text:
